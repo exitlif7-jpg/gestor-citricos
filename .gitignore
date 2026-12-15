@@ -1,0 +1,8 @@
+# Archivos que Git no debe guardar
+node_modules/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+# Respaldos con datos reales de campo
+Respaldo_*.json

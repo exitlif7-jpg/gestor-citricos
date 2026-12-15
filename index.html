@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestor operativo de cítricos</title>
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head"><h1>Gestor operativo de cítricos</h1></header>
+<nav class="nav noPrint"><button class="active" data-tab="home">Resumen y calendario</button><button data-tab="recipes">Recomendaciones</button><button data-tab="activities">Labores de rancho</button><button data-tab="harvest">Cosecha y calidad</button></nav>
+<section class="view active" id="home">
+<div class="grid kpis">
+<article class="card"><div class="label">Superficie total</div><div class="num">440 ha</div></article>
+<article class="card"><div class="label">Limón</div><div class="num">295 ha</div></article>
+<article class="card"><div class="label">Toronja</div><div class="num">80 ha</div></article>
+<article class="card"><div class="label">Naranja</div><div class="num">65 ha</div></article></div>
+<div class="grid two">
+<article class="card">
+<h2 class="title">Unidades de producción</h2><div id="unitBars" class="bars"></div></article>
+<article class="card">
+<h2 class="title">Perfil de suelo</h2><div id="soilProfile" class="profile"></div></article></div>
+<article class="card">
+<h2 class="title">Calendario anual de cítricos</h2><div class="tablewrap">
+<table class="monthtable"><thead><tr><th>Mes</th><th>Limón · etapa</th><th>Toronja · etapa</th><th>Naranja · etapa</th><th>Plagas y enfermedades</th><th>Labores y manejo</th></tr></thead><tbody id="calendarRows"></tbody></table></div></article>
+<article class="card">
+<h2 class="title">Actividades pendientes</h2><div id="pendingList"></div></article>
+<div class="bottom noPrint"><button class="btn" id="printHome">PDF</button></div>
+</section>
+
+<section class="view" id="recipes">
+<article class="card">
+<h2 class="title">Crear recomendación</h2>
+<form id="recipeForm"><input type="hidden" name="id">
+<div class="formgrid">
+<label class="field wide">Unidad productiva<select name="unit" required></select></label>
+<label class="field">Variedad<select name="variety"></select></label>
+<label class="field">Etapa fenológica<select name="stage"><option>Brotación vegetativa</option><option>Prefloración</option><option>Floración</option><option>Cuajado / fruto pequeño</option><option>Desarrollo de fruto</option><option>Calibre / calidad</option><option>Poscosecha</option><option>Personalizada</option></select></label>
+<label class="field">Fecha de aplicación<input name="applicationDate" type="date" required></label>
+<label class="field">Nombre de la recomendación<input name="name" required></label>
+<label class="field">Superficie a tratar (ha)<input name="area" type="number" min="0.01" step="0.01" required></label>
+<label class="field">Equipo de aplicación<select name="equipment"><option>Aspersora manual</option><option>Tractor</option><option>Dron</option><option>Otro equipo</option></select></label>
+<label class="field">Capacidad del tanque (L)<select name="tank"><option>400</option><option>500</option><option>600</option><option>1200</option><option>1800</option><option value="custom">Otro volumen</option></select></label>
+<label class="field hidden" id="tankCustomWrap">Volumen personalizado (L)<input name="tankCustom" type="number" min="1" step="1"></label>
+<label class="field">Gasto de agua (L/ha)<input name="waterHa" type="number" min="1" step="1" value="300" required></label>
+<label class="field">Tanques por hectárea<input id="tanksHa" name="tanksHa" readonly></label>
+<label class="field">Hectáreas por tanque<input id="haTank" name="haTank" readonly></label>
+</div>
+<h3 class="title" style="font-size:16px;margin-top:16px">Productos y dosis por hectárea</h3><div class="ingredient-head"><span>Producto</span><span>Dosis</span><span>Unidad</span><span></span></div><div id="productRows"></div><button class="btn noPrint" type="button" id="addProduct">Agregar producto</button>
+<label class="field full" style="margin-top:12px">Indicaciones<textarea name="notes"></textarea></label>
+<div class="actions noPrint"><button class="btn primary" type="submit">Guardar recomendación</button><button class="btn orange" type="button" id="addRecipeToBatch">Agregar recomendación al lote</button><button class="btn" type="button" id="clearRecipe">Nueva recomendación</button></div></form></article>
+<article class="card">
+<h2 class="title">Recomendaciones en preparación <span class="small" id="recipeBatchCount">0</span></h2><div id="recipeBatchList" class="cards"></div>
+<div class="actions noPrint"><button class="btn primary" id="saveRecipeBatch" type="button" disabled>Guardar todas</button><button class="btn" id="clearRecipeBatch" type="button">Vaciar lote</button></div></article>
+<article class="card">
+<h2 class="title">Hoja de aplicación</h2><div id="applicationSheet" class="sheet"></div></article>
+<div class="folder"><button class="btn noPrint" id="toggleSaved">Abrir recomendaciones guardadas (<span id="savedCount">0</span>)</button>
+<article id="savedFolder" class="card hidden">
+<h2 class="title">Recomendaciones guardadas</h2><div id="savedList" class="cards"></div></article></div>
+<div class="bottom noPrint"><button class="btn" id="printRecipe">PDF</button><button class="btn" id="exportRecipe">CSV</button></div>
+</section>
+
+<section class="view" id="activities">
+<article class="card">
+<h2 class="title">Programar o registrar labor de rancho</h2>
+<form id="activityForm"><input type="hidden" name="id">
+<div class="formgrid">
+<label class="field">Fecha<input name="date" type="date" required></label>
+<label class="field">Tipo de labor<select name="type"><option>Labor cultural</option><option>Aplicación de recomendación</option></select></label>
+<label class="field wide">Unidad productiva<select name="unit" required></select></label>
+<label class="field">Variedad<select name="variety"></select></label>
+<label class="field">Etapa<select name="stage"><option>Brotación</option><option>Floración</option><option>Cuajado</option><option>Desarrollo de fruto</option><option>Maduración / cosecha</option><option>Poscosecha</option><option>Mantenimiento</option></select></label>
+<label class="field wide">Labor<select name="task"><option>Control de maleza</option><option>Poda sanitaria</option><option>Poda de formación</option><option>Mantenimiento de drenajes</option><option>Riego</option><option>Fertilización al suelo</option><option>Monitoreo de plagas y enfermedades</option><option>Aplicación foliar / fumigación</option><option>Cosecha</option><option>Otra labor</option></select></label>
+<label class="field wide hidden" id="recommendationWrap">Recomendación a aplicar<select name="recommendation"></select></label>
+<label class="field">Superficie (ha)<input name="area" type="number" min="0" step=".1"></label>
+<label class="field">Responsable<input name="owner"></label>
+<label class="field">Estado<select name="status"><option>Programada</option><option>En proceso</option><option>Realizada</option><option>Cancelada</option></select></label>
+<label class="field full">Observaciones<textarea name="notes"></textarea></label>
+</div>
+<div class="actions noPrint"><button class="btn primary" type="submit">Guardar labor</button><button class="btn" type="button" id="saveAddActivity">Guardar y agregar otra unidad</button><button class="btn" type="button" id="clearActivity">Limpiar</button></div></form></article>
+<article class="card">
+<h2 class="title">Bitácora de labores</h2>
+<div class="controls noPrint">
+<label class="field">Unidad productiva<select id="activityFilter"><option value="">Todas</option></select></label><button class="btn" id="exportActivities">CSV</button></div><div id="activityTable"></div></article>
+<div class="bottom noPrint"><button class="btn" id="backupBtn">Descargar respaldo</button><button class="btn" id="restoreBtn">Importar respaldo</button><button class="btn" id="printActivities">PDF</button></div></section>
+
+<section class="view" id="harvest">
+<article class="card">
+<h2 class="title">Registrar cosecha y calidad</h2>
+<form id="harvestForm"><input type="hidden" name="id">
+<div class="formgrid">
+<label class="field">Fecha<input name="date" type="date" required></label>
+<label class="field wide">Unidad productiva<select name="unit" required></select></label>
+<label class="field">Variedad<select name="variety"></select></label>
+<label class="field">Superficie cosechada (ha)<input name="area" type="number" min=".01" step=".01" required></label>
+<label class="field">Fruta cosechada (t)<input name="tons" type="number" min="0" step=".01" required></label>
+<label class="field">Calibre<select name="caliber"><option>Sin clasificar</option><option>Chico</option><option>Mediano</option><option>Grande</option><option>Extra</option></select></label>
+<label class="field">Calidad comercial (%)<input name="quality" type="number" min="0" max="100" step="1"></label>
+<label class="field full">Notas<textarea name="notes"></textarea></label></div>
+<div class="actions noPrint"><button class="btn primary">Guardar cosecha</button><button class="btn" type="button" id="clearHarvest">Limpiar</button></div></form></article>
+<div class="grid two visuals">
+<article class="card chart-card">
+<h2 class="title">Producción cosechada</h2><p class="small">Toneladas registradas por unidad productiva</p><div id="productionChart"></div></article>
+<article class="card chart-card">
+<h2 class="title">Distribución por calibre</h2><p class="small">Participación en toneladas cosechadas</p><div id="caliberChart"></div></article></div>
+<article class="card">
+<h2 class="title">Registros de cosecha</h2>
+<label class="field noPrint">Unidad productiva<select id="harvestFilter"><option value="">Todas</option></select></label><div id="harvestTable"></div></article>
+<article class="card">
+<h2 class="title">Resultados capturados</h2><div id="harvestSummary" class="profile"></div></article>
+<div class="bottom noPrint"><button class="btn" id="exportHarvest">CSV</button><button class="btn" id="printHarvest">PDF</button></div></section>
+</main>
+
+<!-- El orden importa: primero datos y utilidades, al final app.js, que arranca todo. -->
+<script src="js/datos.js"></script>
+<script src="js/utilidades.js"></script>
+<script src="js/calculos.js"></script>
+<script src="js/almacenamiento.js"></script>
+<script src="js/resumen.js"></script>
+<script src="js/recomendaciones.js"></script>
+<script src="js/labores.js"></script>
+<script src="js/cosecha.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

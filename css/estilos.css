@@ -533,3 +533,26 @@ th {
 }
 }
 
+/* Barra de aviso: sin señal o versión nueva disponible */
+.netstatus {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:12px 0 0;
+  padding:10px 14px;
+  border-radius:10px;
+  font-size:14px;
+  font-weight:600;
+}
+.netstatus.offline {
+  background:#fff3e8;
+  color:#87421f;
+  border:1px solid #f0c9a8;
+}
+.netstatus.update {
+  background:#edf5ec;
+  color:#225b43;
+  border:1px solid #b9d6bf;
+}

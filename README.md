@@ -22,6 +22,25 @@ probador integrado de Node; no hay que instalar nada. Están en `pruebas/`.
 Los datos se guardan en el navegador (localStorage). Usa **Descargar respaldo** en
 "Labores de rancho" para guardar una copia en archivo.
 
+## Modo sin señal (PWA)
+
+Publicada en una dirección `https://`, la app se puede **instalar en el celular**
+(menú del navegador → "Instalar app" o "Agregar a pantalla de inicio") y abre sin internet.
+Si no hay señal aparece un aviso, y todo lo que se capture queda guardado en el teléfono.
+
+- `sw.js` (service worker) guarda los archivos de la app en el dispositivo.
+- `manifest.json` define nombre, ícono y colores de la app instalada.
+- `js/sin-conexion.js` muestra el aviso de sin señal y el de versión nueva.
+
+**Al publicar cambios:** sube `VERSION` en `sw.js` (v1 → v2…). Los teléfonos mostrarán
+"Hay una versión nueva" con un botón **Actualizar**. Si agregas un archivo, añádelo a
+`ARCHIVOS` en `sw.js`; `npm test` avisa si se te olvida.
+
+El modo sin señal no funciona al abrir con doble clic (`file://`): los navegadores solo lo
+permiten en `https://` o en `localhost`. Ten en cuenta que cada dirección guarda sus propios
+datos: lo capturado con doble clic no aparece en la versión publicada. Para pasarlo, usa
+**Descargar respaldo** e **Importar respaldo**.
+
 ## Estructura
 
 ```
@@ -35,7 +54,11 @@ js/resumen.js            Pestaña Resumen y calendario
 js/recomendaciones.js    Pestaña Recomendaciones y hoja de aplicación
 js/labores.js            Pestaña Labores de rancho
 js/cosecha.js            Pestaña Cosecha y calidad
+js/sin-conexion.js       Service worker, aviso de sin señal y de versión nueva
 js/app.js                Arranque de la app
+sw.js                    Service worker: caché para funcionar sin internet
+manifest.json            Datos para instalar la app (nombre, íconos, colores)
+iconos/                  Íconos de la app instalada
 herramientas/servidor.js Servidor local para desarrollo
 pruebas/                 Pruebas automáticas de los cálculos
 package.json             Comandos npm start y npm test
@@ -58,4 +81,5 @@ git log --oneline          # ver el historial
 2. ~~Reorganizar en carpetas y usar Git~~
 3. ~~Pruebas automáticas de `js/calculos.js`~~
 4. Base de datos en la nube con usuarios
-5. PWA instalable que funcione sin señal en campo
+5. ~~PWA instalable que funcione sin señal en campo~~
+6. Publicar en `https://` (por ejemplo GitHub Pages) para instalarla en los celulares

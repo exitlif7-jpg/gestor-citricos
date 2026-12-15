@@ -31,6 +31,7 @@ function startApp() {
   clearHarvest();
   renderRecipeBatch();
   renderAll();
+  initSinConexion();
 }
 
 startApp();

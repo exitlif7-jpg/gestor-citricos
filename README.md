@@ -7,20 +7,26 @@ de tanques y dosis, bitácora de labores, y registro de cosecha con calibre y ca
 ## Programa anual
 
 La pestaña **Programa anual** convierte el programa nutricional y fitosanitario en un
-calendario de trabajo:
+calendario de trabajo de 12 meses, en 6 secciones plegables y con buscador (psílido, boro,
+cobre…). Todo se consulta desde el calendario:
 
-- **Mes en curso:** pasada foliar (N1–N9 limón, T1–T8 naranja/toronja), programa de raíz
-  (R1–R3), aplicación al suelo (A1/A2) con kilos y bultos por lote, plagas en ventana de
-  control o monitoreo, labores culturales y lo que ya hay en la bitácora.
-- **Calendario de 12 meses** en 6 secciones plegables, con buscador (psílido, boro, cobre…).
-  Al tocar un mes se ve su detalle.
+- **Al tocar una barra se abre su ficha:** pasada foliar (N1–N9 limón, T1–T8
+  naranja/toronja) o de raíz (R1–R3) con nutrición, bioestimulación y protección;
+  aplicación al suelo (A1/A2) con kilos y bultos por lote; plaga o enfermedad con época de
+  riesgo, cuándo actuar, ingredientes activos y las pasadas que la atienden; labores,
+  clima y fenología con lo que ocurre en ese periodo.
+- **Al tocar un mes** se ve todo lo de ese mes, incluida la bitácora.
 - **Botones que conectan con el resto de la app:** "Crear recomendación con esta pasada"
   llena el formulario de Recomendaciones; "Programar" agenda la labor en la bitácora.
-- Tablas de consulta: nutrición al suelo, 12 análisis de suelo, ingredientes activos y
-  reglas de mezcla.
 
-Los datos del programa están en `js/programa-datos.js`. Para un ciclo nuevo se cambia ese
-archivo (y `CICLO.inicio`); `npm test` revisa que los meses y totales sigan cuadrando.
+Los datos están en `js/programa-datos.js`. Combinan el PDF "Programa Manejo Cítricos 2027"
+con el calendario HTML anterior, que agrega meses y detalle (cortes selectivos, floración
+escalonada, más meses de labores). Para un ciclo nuevo se cambia ese archivo (y
+`CICLO.inicio`); `npm test` revisa que los meses y totales sigan cuadrando.
+
+La pestaña **Resumen** muestra la superficie por cultivo, los lotes de cada rancho (edad,
+marco, árboles, pendientes), las actividades pendientes y el diagnóstico de suelo de las 12
+tablas, con la nutrición al suelo 2027 como sección desplegable.
 
 ## Cómo abrirla
 
@@ -39,8 +45,8 @@ meses de cada pasada, etc.) con el probador integrado de Node; no hay que instal
 Están en `pruebas/`.
 **Corre `npm test` antes de cada commit**, sobre todo si tocaste un cálculo.
 
-Los datos se guardan en el navegador (localStorage). Usa **Descargar respaldo** en
-"Labores de rancho" para guardar una copia en archivo.
+Por ahora los datos se guardan en el navegador (localStorage). La base de datos en la nube
+(paso 4 de la hoja de ruta) reemplaza a los respaldos en archivo, que ya se quitaron.
 
 ## Modo sin señal (PWA)
 
@@ -58,8 +64,7 @@ Si no hay señal aparece un aviso, y todo lo que se capture queda guardado en el
 
 El modo sin señal no funciona al abrir con doble clic (`file://`): los navegadores solo lo
 permiten en `https://` o en `localhost`. Ten en cuenta que cada dirección guarda sus propios
-datos: lo capturado con doble clic no aparece en la versión publicada. Para pasarlo, usa
-**Descargar respaldo** e **Importar respaldo**.
+datos: lo capturado con doble clic no aparece en la versión publicada.
 
 ## Estructura
 
@@ -70,9 +75,9 @@ js/datos.js              Unidades productivas (ha, edad, marco de plantación), 
 js/programa-datos.js     Programa anual: pasadas, plagas, labores, suelos (fuente: PDF)
 js/utilidades.js         Funciones de apoyo (formato, fechas, CSV, selects)
 js/calculos.js           Cálculos puros (tanques, dosis, rendimiento, meses del ciclo)
-js/almacenamiento.js     Guardado en el navegador y respaldos
-js/resumen.js            Pestaña Resumen
-js/programa.js           Pestaña Programa anual (mes en curso y calendario)
+js/almacenamiento.js     Guardado en el navegador
+js/resumen.js            Pestaña Resumen (ranchos, pendientes, diagnóstico de suelo)
+js/programa.js           Pestaña Programa anual (calendario y fichas)
 js/recomendaciones.js    Pestaña Recomendaciones y hoja de aplicación
 js/labores.js            Pestaña Labores de rancho
 js/cosecha.js            Pestaña Cosecha y calidad

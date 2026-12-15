@@ -1,11 +1,14 @@
 "use strict";
 // Pestaña "Programa anual": calendario de manejo Dic 2026 – Nov 2027.
+// Todo gira alrededor del calendario: al tocar una barra (o un mes) se abre su ficha.
 // Usa los datos de programa-datos.js y las funciones puras de calculos.js.
 
 const PROG_PREFS_KEY = "citrus_manager.programa.v1";
 
 // Estado de la pantalla (no son datos del rancho: solo qué está mirando el usuario).
 const prog = { grupo: "limon", lote: "", mes: 0, buscar: "", plegadas: {} };
+// Ficha abierta: { filaId, mes, pos } o { resumenMes: n }. Sirve para las flechas ‹ ›.
+let fichaActual = null;
 
 /** Quita acentos y mayúsculas para buscar "psilido" y encontrar "Psílido". */
 const normalizar = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -17,6 +20,20 @@ const loteActual = () => (prog.lote ? unit(prog.lote) : null);
 const unidadesEnVista = () => (prog.lote ? [unit(prog.lote)] : unidadesGrupo());
 const nombreMes = i => CICLO.meses[i].nombre + " " + CICLO.meses[i].anio;
 const mesHoy = () => indiceCiclo(dateToday(), CICLO.inicio);
+
+/** "Feb – Abr", "med. Mar – May", "Jun". */
+function rangoMeses(de, hasta) {
+  const ini = (de % 1 ? "med. " : "") + CICLO.meses[Math.floor(de)].abbr;
+  const fin = (hasta % 1 ? "med. " : "") + CICLO.meses[Math.ceil(hasta) - 1].abbr;
+  return ini === fin ? ini : ini + " – " + fin;
+}
+
+// Palabras con las que cada plaga aparece en la columna "protección" de las pasadas.
+const PALABRAS_RIESGO = {
+  psilido: ["psilido"], minador: ["minador"], trips: ["trips"], acaros: ["acaros"],
+  tizon: ["tizon", "antracnosis"], phytophthora: ["phytophthora", "gomosis"],
+  mancha: ["mancha", "rona"], mosca: ["mosca"]
+};
 
 function guardarPreferencias() {
   try {
@@ -45,56 +62,59 @@ function textoVentana(t) {
 
 function filaLabor(l) {
   return {
-    id: l.id,
+    id: l.id, tipo: "labor", ref: l,
     nombre: l.nombre,
     nota: l.soloJovenes ? "Plantaciones jóvenes" : "",
     tramos: mesesATramos(l.meses).map(t => ({ ...t, texto: "", detalle: l.detalle, clase: "l-" + l.seccion }))
   };
 }
 
-function filaPlaga(p) {
+function filaRiesgo(p) {
   const info = INGREDIENTES[p.id];
   return {
-    id: p.id,
+    id: p.id, tipo: "riesgo", ref: p,
     nombre: p.nombre,
     busca: info ? info.ingredientes + " " + info.cuando : "",
-    tramos: p.tramos.map(t => ({
-      ...t,
-      texto: textoVentana(t),
-      detalle: t.tipo === "A" ? "Ventana de control" + (info ? " · " + info.ingredientes : "") : "Monitoreo",
-      clase: t.tipo === "A" ? "v-a" : "v-m"
-    }))
+    tramos: p.tramos.map(t => ({ ...t, etiqueta: t.texto, texto: textoVentana(t), clase: t.tipo === "A" ? "v-a" : "v-m" }))
   };
 }
 
 /** Las 6 secciones del calendario para un grupo de cultivo. */
 function seccionesPrograma(g = grupoActual()) {
   const pasada = (p, clase) => ({
-    de: p.mes, hasta: p.mes + 1, texto: p.codigo, detalle: p.etapa, clase,
+    de: p.mes, hasta: p.mes + 1, texto: p.codigo, detalle: p.etapa, clase, ref: p,
     busca: [p.etapa, ...p.nutricion, ...p.bio, ...p.proteccion].join(" ")
   });
   return [
     {
       id: "fenologia", titulo: "Clima y fenología",
       filas: [
-        { id: "clima", nombre: "Clima", tramos: CLIMA.map(t => ({ ...t })) },
-        ...g.fenologia.map(f => ({ id: f.id, nombre: f.nombre, tramos: f.tramos.map(t => ({ ...t, clase: "f-" + f.id })) }))
+        { id: "clima", tipo: "clima", nombre: "Clima", tramos: CLIMA.map(t => ({ ...t })) },
+        ...g.fenologia.map(f => ({ id: f.id, tipo: "fenologia", ref: f, nombre: f.nombre, tramos: f.tramos.map(t => ({ ...t, clase: "f-" + f.id })) }))
       ]
     },
     {
       id: "nutricion", titulo: "Nutrición",
       filas: [
-        { id: "suelo", nombre: "Suelo (granular)", tramos: APLICACIONES_SUELO.map(a => ({ de: a.de, hasta: a.hasta, texto: a.codigo, detalle: a.queSeAplica, clase: "n-suelo", busca: "urea sulfato de potasio " + a.paraQue })) },
-        { id: "foliar", nombre: "Foliar", nota: g.prefijo + "1–" + g.prefijo + g.foliar.length, tramos: g.foliar.map(p => pasada(p, "n-foliar")) },
-        { id: "raiz", nombre: "Raíz", nota: "R1–R3", tramos: RAIZ.map(p => pasada(p, "n-raiz")) },
-        { id: "analisis", nombre: "Análisis", tramos: g.analisis.map(t => ({ ...t, clase: "n-analisis", detalle: t.texto === "Hoja" ? "Muestreo foliar" : "Análisis de suelo" })) }
+        { id: "suelo", tipo: "suelo", nombre: "Suelo (granular)", tramos: APLICACIONES_SUELO.map(a => ({ de: a.de, hasta: a.hasta, texto: a.codigo, detalle: a.queSeAplica, clase: "n-suelo", ref: a, busca: "urea sulfato de potasio " + a.paraQue })) },
+        { id: "foliar", tipo: "pasada", nombre: "Foliar", nota: g.prefijo + "1–" + g.prefijo + g.foliar.length, tramos: g.foliar.map(p => pasada(p, "n-foliar")) },
+        { id: "raiz", tipo: "pasada", nombre: "Raíz", nota: "R1–R3", tramos: RAIZ.map(p => pasada(p, "n-raiz")) },
+        { id: "analisis", tipo: "analisis", nombre: "Análisis", tramos: g.analisis.map(t => ({ ...t, clase: "n-analisis", detalle: t.texto === "Hoja" ? "Muestreo foliar" : "Análisis de suelo" })) }
       ]
     },
-    { id: "plagas", titulo: "Plagas", filas: g.plagas.map(filaPlaga) },
-    { id: "enfermedades", titulo: "Enfermedades", filas: g.enfermedades.map(filaPlaga) },
+    { id: "plagas", titulo: "Plagas", filas: g.plagas.map(filaRiesgo) },
+    { id: "enfermedades", titulo: "Enfermedades", filas: g.enfermedades.map(filaRiesgo) },
     { id: "podas", titulo: "Podas", filas: LABORES.filter(l => l.seccion === "podas").map(filaLabor) },
     { id: "huerto", titulo: "Manejo del huerto y suelo", filas: LABORES.filter(l => l.seccion === "huerto").map(filaLabor) }
   ];
+}
+
+function buscarFila(id) {
+  for (const s of seccionesPrograma()) {
+    const f = s.filas.find(x => x.id === id);
+    if (f) return { ...f, seccion: s };
+  }
+  return null;
 }
 
 /** ¿La fila coincide con la búsqueda? Revisa nombre, textos de barras y contenido de pasadas. */
@@ -109,15 +129,14 @@ function tramoCoincide(t, q) {
 }
 
 // ---------------------------------------------------------------------------
-// Dibujo
+// Calendario
 // ---------------------------------------------------------------------------
 
 function renderPrograma() {
   if (!$("programa")) return;
   renderProgToolbar();
-  renderProgMes();
   renderProgGantt();
-  renderProgReferencias();
+  $("progReglas").innerHTML = '<ul class="reglas">' + REGLAS.map(r => '<li><span class="tag">' + esc(r.tema) + "</span>" + esc(r.texto) + "</li>").join("") + "</ul>";
 }
 
 function renderProgToolbar() {
@@ -144,123 +163,6 @@ function renderProgToolbar() {
   $("progContexto").innerHTML = partes.map(p => "<span>" + esc(p) + "</span>").join("") + (nota ? '<p class="prog-nota">' + esc(nota) + "</p>" : "");
 }
 
-/** Pasada foliar del mes o, si no hay, la siguiente del ciclo. */
-function pasadaDelMes(lista, mes) {
-  return { actual: lista.find(p => p.mes === mes) || null, siguiente: lista.find(p => p.mes > mes) || null };
-}
-
-function listaTecnica(titulo, items, clase) {
-  return '<div class="tec ' + clase + '"><h4>' + esc(titulo) + "</h4><ul>" + items.map(i => "<li>" + esc(i) + "</li>").join("") + "</ul></div>";
-}
-
-function tarjetaPasada(p, tipo) {
-  const esRaiz = tipo === "raiz";
-  return '<article class="pasada ' + (esRaiz ? "raiz" : "foliar") + '">' +
-    '<header><span class="code">' + esc(p.codigo) + "</span><div><small>" + (esRaiz ? "Programa radicular" : "Pasada foliar") + "</small><h3>" + esc(p.etapa) + "</h3></div></header>" +
-    '<div class="tec-grid">' +
-    listaTecnica("Nutrición", p.nutricion, "nut") +
-    listaTecnica("Bioestimulación", p.bio, "bio") +
-    listaTecnica("Protección · según monitoreo", p.proteccion, "pro") +
-    "</div>" +
-    '<div class="actions noPrint"><button class="btn primary" data-crear="' + esc(tipo + ":" + p.codigo) + '">Crear recomendación con esta pasada</button></div>' +
-    "</article>";
-}
-
-function tarjetaSuelo(a) {
-  const filas = unidadesEnVista().map(u => {
-    const g = GRANULAR[u.key];
-    if (!g) return "";
-    const r = repartoAplicacion(g, a);
-    return "<tr><td>" + esc(label(u)) + "</td><td>" + u.ha + "</td>" +
-      "<td>" + fmtNum(Math.round(r.ureaKg)) + " kg</td><td>" + r.ureaBultos + "</td>" +
-      "<td>" + fmtNum(Math.round(r.potasioKg)) + " kg</td><td>" + r.potasioBultos + "</td>" +
-      '<td class="noPrint"><button class="btn" data-suelo="' + esc(a.codigo + "|" + u.key) + '">Programar</button></td></tr>';
-  }).join("");
-  return '<article class="pasada suelo"><header><span class="code">' + a.codigo + "</span><div><small>Aplicación al suelo · " + esc(a.periodo) + "</small><h3>" + esc(a.queSeAplica) + "</h3></div></header>" +
-    '<p class="small">' + esc(a.paraQue) + ". Al voleo, con humedad en el suelo. Cantidades para toda la aplicación (no por mes).</p>" +
-    '<div class="tablewrap"><table class="compact"><thead><tr><th>Lote</th><th>ha</th><th>Urea</th><th>Bultos</th><th>Sulfato de K</th><th>Bultos</th><th class="noPrint"></th></tr></thead><tbody>' + filas + "</tbody></table></div></article>";
-}
-
-function renderProgMes() {
-  const g = grupoActual();
-  const mes = prog.mes;
-  const hoy = mesHoy();
-  const climaMes = CLIMA.filter(t => tramoEnMes(t, mes));
-
-  const fases = g.fenologia
-    .map(f => {
-      const activos = f.tramos.filter(t => tramoEnMes(t, mes)).map(t => t.texto);
-      return activos.length ? "<span><b>" + esc(f.nombre) + ":</b> " + esc(activos.join(" → ")) + "</span>" : "";
-    })
-    .filter(Boolean).join("");
-
-  const foliar = pasadaDelMes(g.foliar, mes);
-  const raiz = RAIZ.find(p => p.mes === mes);
-  const suelo = APLICACIONES_SUELO.filter(a => tramoEnMes(a, mes));
-  const analisis = g.analisis.filter(t => tramoEnMes(t, mes));
-
-  let principal = "";
-  if (foliar.actual) principal += tarjetaPasada(foliar.actual, "foliar");
-  else principal += '<article class="pasada vacia"><p><b>Sin pasada foliar este mes.</b> ' +
-    (foliar.siguiente ? "Próxima: <b>" + esc(foliar.siguiente.codigo) + " · " + esc(foliar.siguiente.etapa) + "</b> en " + esc(nombreMes(foliar.siguiente.mes)) + "." : "Fin del ciclo de pasadas.") +
-    ' <button class="btn" data-mes-ir="' + (foliar.siguiente ? foliar.siguiente.mes : mes) + '">Ver ese mes</button></p></article>';
-  if (raiz) principal += tarjetaPasada(raiz, "raiz");
-  suelo.forEach(a => { principal += tarjetaSuelo(a); });
-
-  // Fitosanidad del mes
-  const riesgos = [...g.plagas, ...g.enfermedades].map(p => ({ p, t: p.tramos.find(t => tramoEnMes(t, mes)) })).filter(x => x.t);
-  const control = riesgos.filter(x => x.t.tipo === "A");
-  const monitoreo = riesgos.filter(x => x.t.tipo === "M");
-  const lineaRiesgo = ({ p, t }) => {
-    const info = INGREDIENTES[p.id];
-    return '<li><div><b>' + esc(p.nombre) + "</b>" + (t.texto && t.tipo === "A" && t.texto !== "Ventana de control" ? ' <span class="small">· ' + esc(t.texto) + "</span>" : "") +
-      (t.tipo === "M" && t.texto !== "Monitoreo" ? ' <span class="small">· ' + esc(t.texto) + "</span>" : "") +
-      (info ? '<div class="small">' + (t.tipo === "A" ? esc(info.ingredientes) : "Actuar si: " + esc(info.cuando.toLowerCase())) + "</div>" : "") + "</div>" +
-      '<button class="btn noPrint" data-monitoreo="' + esc(p.id) + '">Programar</button></li>';
-  };
-
-  // Labores del mes (la de formación solo si hay plantaciones jóvenes en la vista).
-  const hayJovenes = unidadesEnVista().some(u => u.joven);
-  const labores = LABORES.filter(l => l.meses.includes(mes) && (!l.soloJovenes || hayJovenes));
-
-  // Lo que ya está registrado en la bitácora para este mes y estas unidades.
-  const claves = unidadesEnVista().map(u => u.key);
-  const ym = fechaMesCiclo(mes, CICLO.inicio).slice(0, 7);
-  const actsMes = estado.activities.filter(a => claves.includes(a.unit) && (a.date || "").startsWith(ym));
-  const pendientes = actsMes.filter(a => !["Realizada", "Cancelada"].includes(a.status)).length;
-  const recsMes = estado.recipes.filter(r => claves.includes(r.unit) && (r.applicationDate || "").startsWith(ym)).length;
-
-  const esHoy = hoy.enCiclo && hoy.indice === mes;
-  $("progMes").innerHTML =
-    '<div class="mes-top">' +
-      '<div class="mes-nav noPrint">' +
-        '<button class="btn" data-mesnav="-1" aria-label="Mes anterior"' + (mes === 0 ? " disabled" : "") + ">‹</button>" +
-        '<button class="btn" data-mesnav="1" aria-label="Mes siguiente"' + (mes === 11 ? " disabled" : "") + ">›</button>" +
-      "</div>" +
-      '<div class="mes-titulo"><small>' + esc(g.nombre) + " · mes " + (mes + 1) + " de 12" + (esHoy ? ' · <b class="hoy-tag">Hoy</b>' : "") + "</small>" +
-        "<h2>" + esc(nombreMes(mes)) + "</h2></div>" +
-      '<div class="mes-clima">' + climaMes.map(c => '<span class="chip ' + c.clase + '">' + esc(c.texto) + " · " + esc(c.detalle.toLowerCase()) + "</span>").join("") +
-        (!esHoy && hoy.enCiclo ? '<button class="btn noPrint" data-mesnav="hoy">Ir al mes actual</button>' : "") + "</div>" +
-    "</div>" +
-    '<div class="mes-fases">' + (fases || '<span class="small">Sin etapa marcada en el programa.</span>') + "</div>" +
-    '<div class="mes-grid">' +
-      '<div class="mes-main">' + principal + "</div>" +
-      '<aside class="mes-side">' +
-        '<section class="side-box alerta"><h4>Ventana de control <span class="count">' + control.length + "</span></h4>" +
-          (control.length ? "<ul>" + control.map(lineaRiesgo).join("") + "</ul>" : '<p class="small">Ninguna plaga o enfermedad en ventana de control.</p>') + "</section>" +
-        '<section class="side-box vigilar"><h4>Monitoreo <span class="count">' + monitoreo.length + "</span></h4>" +
-          (monitoreo.length ? "<ul>" + monitoreo.map(lineaRiesgo).join("") + "</ul>" : '<p class="small">Sin monitoreos específicos.</p>') + "</section>" +
-        '<section class="side-box"><h4>Labores culturales <span class="count">' + labores.length + "</span></h4><ul>" +
-          labores.map(l => '<li><div><b>' + esc(l.nombre) + '</b><div class="small">' + esc(l.detalle) + "</div></div>" +
-            '<button class="btn noPrint" data-labor="' + esc(l.id) + '">Programar</button></li>').join("") + "</ul></section>" +
-        (analisis.length ? '<section class="side-box"><h4>Análisis</h4><ul>' + analisis.map(a => "<li><div><b>" + (a.texto === "Hoja" ? "Muestreo foliar" : "Análisis de suelo") + '</b><div class="small">' +
-          (a.texto === "Hoja" ? "Hojas de brote de primavera de 4–6 meses, en ramas sin fruto." : "Muestreo de suelo por tabla para ajustar el siguiente ciclo.") + "</div></div></li>").join("") + "</ul></section>" : "") +
-        '<section class="side-box bitacora"><h4>Bitácora de este mes</h4><p><b>' + actsMes.length + "</b> labores (" + pendientes + " pendientes) · <b>" + recsMes + "</b> recomendaciones</p>" +
-          '<button class="btn noPrint" data-ir="activities">Abrir bitácora</button></section>' +
-      "</aside>" +
-    "</div>";
-}
-
 function renderProgGantt() {
   const q = normalizar(prog.buscar.trim());
   const hoy = mesHoy();
@@ -268,7 +170,7 @@ function renderProgGantt() {
 
   let html = '<div class="g-row g-head"><div class="g-label">Actividad</div>' +
     CICLO.meses.map((m, i) =>
-      '<button class="g-month' + (i === prog.mes ? " sel" : "") + (hoy.enCiclo && hoy.indice === i ? " hoy" : "") + '" data-mes="' + i + '" style="' + col(i, i + 1) + '">' +
+      '<button type="button" class="g-month' + (i === prog.mes ? " sel" : "") + (hoy.enCiclo && hoy.indice === i ? " hoy" : "") + '" data-mes="' + i + '" style="' + col(i, i + 1) + '" title="Ver todo lo de ' + esc(nombreMes(i)) + '">' +
       esc(m.abbr) + "<small>" + m.anio + "</small></button>"
     ).join("") + "</div>";
 
@@ -278,7 +180,7 @@ function renderProgGantt() {
     if (!filas.length) return;
     visibles += filas.length;
     const plegada = !q && prog.plegadas[s.id];
-    html += '<div class="g-sec sec-' + s.id + '"><button data-sec="' + s.id + '" aria-expanded="' + !plegada + '">' +
+    html += '<div class="g-sec sec-' + s.id + '"><button type="button" data-sec="' + s.id + '" aria-expanded="' + !plegada + '">' +
       '<span class="chev">' + (plegada ? "▸" : "▾") + "</span> " + (n + 1) + " · " + esc(s.titulo) + ' <small>' + filas.length + "</small></button></div>";
     if (plegada) return;
     filas.forEach(f => {
@@ -286,9 +188,9 @@ function renderProgGantt() {
         '<div class="g-label">' + esc(f.nombre) + (f.nota ? "<small>" + esc(f.nota) + "</small>" : "") + "</div>" +
         '<div class="g-track"></div>' +
         '<div class="g-sel" style="' + col(prog.mes, prog.mes + 1) + '"></div>' +
-        f.tramos.map(t =>
-          '<div class="g-bar ' + esc(t.clase || "") + (q && !tramoCoincide(t, q) ? " dim" : "") + (t.texto ? "" : " punto") + '" style="' + col(t.de, t.hasta) + '" title="' +
-          esc([t.texto, t.detalle].filter(Boolean).join(" · ")) + '">' + esc(t.texto) + "</div>"
+        f.tramos.map((t, i) =>
+          '<button type="button" class="g-bar ' + esc(t.clase || "") + (q && !tramoCoincide(t, q) ? " dim" : "") + (t.texto ? "" : " punto") + '" data-tramo="' + i + '" style="' + col(t.de, t.hasta) + '" title="' +
+          esc([t.texto || f.nombre, t.detalle, rangoMeses(t.de, t.hasta)].filter(Boolean).join(" · ")) + '">' + esc(t.texto) + "</button>"
         ).join("") +
         "</div>";
     });
@@ -308,78 +210,329 @@ function mostrarMesEnGantt() {
   wrap.scrollLeft = Math.max(0, izquierda - etiqueta.offsetWidth - sel.offsetWidth);
 }
 
-function celdaNivel(valor, rojo, ambar) {
-  const clase = valor < rojo ? "lvl-rojo" : valor <= ambar ? "lvl-ambar" : "lvl-verde";
-  return '<td class="' + clase + '">' + valor.toFixed(2) + "</td>";
+/** Clic en el calendario: plegar secciones, abrir la ficha de un mes o de una barra. */
+function onProgGanttClick(e) {
+  const sec = e.target.closest("[data-sec]");
+  if (sec) {
+    prog.plegadas[sec.dataset.sec] = !prog.plegadas[sec.dataset.sec];
+    guardarPreferencias();
+    renderProgGantt();
+    return;
+  }
+  const head = e.target.closest("[data-mes]");
+  if (head) { abrirFichaMes(Number(head.dataset.mes)); return; }
+
+  const row = e.target.closest(".g-row[data-fila]");
+  const track = row && row.querySelector(".g-track");
+  if (!track) return;
+  const fila = buscarFila(row.dataset.fila);
+  const r = track.getBoundingClientRect();
+  // Posición en meses (con decimales) donde cayó el clic; fuera del área de meses = clic en el nombre.
+  let pos = (e.clientX - r.left) / r.width * 12;
+  const bar = e.target.closest("[data-tramo]");
+  const tramo = bar ? fila.tramos[Number(bar.dataset.tramo)] : null;
+  if (tramo) pos = Math.min(Math.max(pos, tramo.de), tramo.hasta - 0.01);
+  if (pos < 0 || pos >= 12) {
+    const actual = fila.tramos.find(t => tramoEnMes(t, prog.mes));
+    abrirFicha(fila.id, prog.mes, actual ? Math.max(actual.de, prog.mes) : null);
+    return;
+  }
+  abrirFicha(fila.id, Math.floor(pos), pos);
 }
 
-function renderProgReferencias() {
+// ---------------------------------------------------------------------------
+// Fichas
+// ---------------------------------------------------------------------------
+
+const encabezadoFicha = ({ color, seccion, titulo, sub }) =>
+  '<div class="ficha-marca ' + color + '">' + esc(seccion) + "</div>" +
+  '<h2 id="fichaTitulo">' + titulo + "</h2>" + (sub ? '<p class="ficha-sub">' + sub + "</p>" : "");
+
+function bloque(titulo, contenido, clase = "") {
+  return '<section class="f-bloque ' + clase + '"><h3>' + esc(titulo) + "</h3>" + contenido + "</section>";
+}
+
+/** Botón-chip que abre otra ficha desde dentro de una ficha. */
+function enlaceFicha(filaId, mes, texto, clase = "") {
+  return '<button type="button" class="f-link ' + clase + '" data-abrir="' + esc(filaId) + '" data-mes="' + mes + '">' + texto + "</button>";
+}
+
+/** Tira de 12 meses: marca los meses activos y el mes elegido. */
+function tiraMeses(tramos, mes, claseFn = () => "on") {
+  return '<div class="f-tira" aria-hidden="true">' + CICLO.meses.map((m, i) => {
+    const t = tramos.find(x => tramoEnMes(x, i));
+    return '<span class="' + (t ? claseFn(t) : "") + (i === mes ? " sel" : "") + '">' + m.abbr.charAt(0) + "</span>";
+  }).join("") + "</div>";
+}
+
+/** Lo que ocurre en un periodo: pasadas y ventanas de control, como enlaces. */
+function enEstePeriodo(de, hasta, g = grupoActual()) {
+  const ini = Math.floor(de), fin = Math.ceil(hasta);
+  const pasadas = [...g.foliar.map(p => ["foliar", p]), ...RAIZ.map(p => ["raiz", p])]
+    .filter(([, p]) => p.mes >= ini && p.mes < fin)
+    .sort((a, b) => a[1].mes - b[1].mes);
+  const control = [...g.plagas, ...g.enfermedades]
+    .map(p => ({ p, t: p.tramos.find(t => t.tipo === "A" && t.de < hasta && t.hasta > de) }))
+    .filter(x => x.t);
+  const suelo = APLICACIONES_SUELO.filter(a => a.de < hasta && a.hasta > de);
+  let html = "";
+  if (pasadas.length || suelo.length) html += bloque("Nutrición en este periodo", '<div class="f-links">' +
+    pasadas.map(([fila, p]) => enlaceFicha(fila, p.mes, '<b>' + esc(p.codigo) + "</b> " + esc(p.etapa) + ' <span class="small">' + CICLO.meses[p.mes].abbr + "</span>", fila === "raiz" ? "raiz" : "foliar")).join("") +
+    suelo.map(a => enlaceFicha("suelo", Math.max(a.de, ini), "<b>" + a.codigo + "</b> Aplicación al suelo", "suelo")).join("") + "</div>");
+  if (control.length) html += bloque("Ventanas de control en este periodo", '<div class="f-links">' +
+    control.map(({ p, t }) => enlaceFicha(p.id, Math.floor(Math.max(t.de, de)), esc(p.nombre) + ' <span class="small">' + rangoMeses(t.de, t.hasta) + "</span>", "ctl")).join("") + "</div>");
+  return html;
+}
+
+function fichaClima(fila, t, mes) {
+  if (!t) return { cab: { color: "m-clima", seccion: "Clima", titulo: "Clima" }, cuerpo: "" };
+  return {
+    cab: { color: "m-clima", seccion: "Clima de la región", titulo: esc(t.texto), sub: rangoMeses(t.de, t.hasta) + " · " + esc(t.detalle) },
+    cuerpo: tiraMeses(fila.tramos, mes, x => x.clase) + enEstePeriodo(t.de, t.hasta)
+  };
+}
+
+function fichaFenologia(fila, t, mes) {
+  const otros = '<div class="f-links">' + fila.tramos.map(x => enlaceFicha(fila.id, Math.floor(x.de), esc(x.texto) + ' <span class="small">' + rangoMeses(x.de, x.hasta) + "</span>")).join("") + "</div>";
+  if (!t) return {
+    cab: { color: "m-fen", seccion: "Fenología · " + fila.nombre, titulo: esc(fila.nombre), sub: "Sin etapa marcada en " + esc(nombreMes(mes)) },
+    cuerpo: tiraMeses(fila.tramos, mes) + bloque("Periodos del ciclo", otros)
+  };
+  return {
+    cab: { color: "m-fen", seccion: "Fenología · " + fila.nombre, titulo: esc(t.texto), sub: rangoMeses(t.de, t.hasta) + " · " + esc(grupoActual().nombre) },
+    cuerpo: (t.detalle ? '<p class="f-lead">' + esc(t.detalle) + "</p>" : "") + tiraMeses(fila.tramos, mes) +
+      enEstePeriodo(t.de, t.hasta) + (fila.tramos.length > 1 ? bloque("Otros periodos", otros) : "")
+  };
+}
+
+function listaTecnica(titulo, items, clase) {
+  return '<div class="tec ' + clase + '"><h4>' + esc(titulo) + "</h4><ul>" + items.map(i => "<li>" + esc(i) + "</li>").join("") + "</ul></div>";
+}
+
+function fichaPasada(fila, t, mes) {
+  const esRaiz = fila.id === "raiz";
+  const lista = fila.tramos.map(x => x.ref);
+  if (!t) {
+    const sig = lista.find(p => p.mes > mes), ant = [...lista].reverse().find(p => p.mes < mes);
+    return {
+      cab: { color: esRaiz ? "m-raiz" : "m-foliar", seccion: esRaiz ? "Programa radicular" : "Pasada foliar", titulo: "Sin pasada en " + esc(nombreMes(mes)) },
+      cuerpo: tiraMeses(fila.tramos, mes) + '<div class="f-links">' +
+        (ant ? enlaceFicha(fila.id, ant.mes, "‹ <b>" + esc(ant.codigo) + "</b> " + esc(ant.etapa) + ' <span class="small">' + CICLO.meses[ant.mes].abbr + "</span>") : "") +
+        (sig ? enlaceFicha(fila.id, sig.mes, "<b>" + esc(sig.codigo) + "</b> " + esc(sig.etapa) + ' <span class="small">' + CICLO.meses[sig.mes].abbr + "</span> ›") : "") + "</div>"
+    };
+  }
+  const p = t.ref;
+  const clima = CLIMA.filter(c => tramoEnMes(c, p.mes)).map(c => '<span class="chip ' + c.clase + '">' + esc(c.texto) + "</span>").join("");
+  return {
+    cab: {
+      color: esRaiz ? "m-raiz" : "m-foliar",
+      seccion: (esRaiz ? "Programa radicular" : "Pasada foliar") + " · " + nombreMes(p.mes),
+      titulo: '<span class="code">' + esc(p.codigo) + "</span> " + esc(p.etapa),
+      sub: clima
+    },
+    cuerpo: '<div class="tec-grid">' +
+        listaTecnica("Nutrición", p.nutricion, "nut") +
+        listaTecnica("Bioestimulación", p.bio, "bio") +
+        listaTecnica("Protección · según monitoreo", p.proteccion, "pro") +
+      "</div>" +
+      tiraMeses(fila.tramos, mes) +
+      '<div class="f-acciones"><button class="btn primary" data-crear="' + esc(fila.id + ":" + p.codigo) + '">Crear recomendación con esta pasada</button>' +
+      '<span class="small">Llena la recomendación con lote, fecha, etapa y nutrientes. Solo cambias cada nutriente por tu producto y su dosis.</span></div>'
+  };
+}
+
+function tablaSuelo(a) {
+  const filas = unidadesEnVista().map(u => {
+    const g = GRANULAR[u.key];
+    if (!g) return "";
+    const r = repartoAplicacion(g, a);
+    return "<tr><td>" + esc(label(u)) + "</td><td>" + u.ha + "</td>" +
+      "<td>" + fmtNum(Math.round(r.ureaKg)) + " kg</td><td>" + r.ureaBultos + "</td>" +
+      "<td>" + fmtNum(Math.round(r.potasioKg)) + " kg</td><td>" + r.potasioBultos + "</td>" +
+      '<td class="noPrint"><button class="btn" data-suelo="' + esc(a.codigo + "|" + u.key) + '">Programar</button></td></tr>';
+  }).join("");
+  return '<div class="tablewrap"><table class="compact"><thead><tr><th>Lote</th><th>ha</th><th>Urea</th><th>Bultos</th><th>Sulfato de K</th><th>Bultos</th><th class="noPrint"></th></tr></thead><tbody>' + filas + "</tbody></table></div>";
+}
+
+function fichaSuelo(fila, t, mes) {
+  const a = t ? t.ref : APLICACIONES_SUELO.find(x => x.de > mes) || APLICACIONES_SUELO[0];
+  return {
+    cab: {
+      color: "m-suelo", seccion: "Aplicación al suelo · " + a.periodo,
+      titulo: '<span class="code">' + a.codigo + "</span> " + esc(a.queSeAplica),
+      sub: t ? esc(a.paraQue) : "Sin aplicación al suelo en " + esc(nombreMes(mes)) + ". La siguiente es " + a.codigo + " (" + esc(a.periodo.toLowerCase()) + ")."
+    },
+    cuerpo: tiraMeses(fila.tramos, mes) +
+      bloque("Cantidades por lote" + (prog.lote ? "" : " · " + grupoActual().nombre), tablaSuelo(a) +
+        '<p class="small">Al voleo, con humedad en el suelo. Son cantidades de toda la aplicación (no por mes), en bultos de 50 kg. Dosis anual por lote: Resumen → Diagnóstico de suelo.</p>') +
+      (a.codigo === "A1" ? '<p class="small">Junto con el programa radicular R2 (junio).</p>' : "")
+  };
+}
+
+function fichaAnalisis(fila, t, mes) {
+  const hoja = t && t.texto === "Hoja";
+  const texto = !t ? "" : hoja
+    ? "Muestreo foliar en hojas de brote de primavera de 4–6 meses, en ramas sin fruto. Sirve para ajustar las pasadas del siguiente ciclo."
+    : "Muestreo de suelo por tabla: pH, materia orgánica, N, P, K, Ca, Mg, Mn, Zn y B. Los resultados actuales están en Resumen → Diagnóstico de suelo.";
+  return {
+    cab: { color: "m-analisis", seccion: "Análisis", titulo: t ? (hoja ? "Muestreo foliar" : "Análisis de suelo") : "Sin análisis en " + esc(nombreMes(mes)), sub: t ? rangoMeses(t.de, t.hasta) : "" },
+    cuerpo: (texto ? '<p class="f-lead">' + esc(texto) + "</p>" : "") + tiraMeses(fila.tramos, mes) +
+      '<div class="f-links">' + fila.tramos.map(x => enlaceFicha("analisis", Math.floor(x.de), (x.texto === "Hoja" ? "Muestreo foliar" : "Análisis de suelo") + ' <span class="small">' + rangoMeses(x.de, x.hasta) + "</span>")).join("") + "</div>" +
+      (t ? '<div class="f-acciones"><button class="btn primary" data-muestreo="' + (hoja ? "hoja" : "suelo") + '">Programar muestreo</button>' + (hoja ? "" : '<button class="btn" data-ir="home">Ver diagnóstico de suelo</button>') + "</div>" : "")
+  };
+}
+
+function fichaRiesgo(fila, t, mes) {
+  const p = fila.ref;
+  const info = INGREDIENTES[p.id] || {};
+  const esEnf = fila.seccion.id === "enfermedades";
+  const estadoMes = !t ? '<span class="f-estado off">Sin ventana en ' + esc(CICLO.meses[mes].nombre.toLowerCase()) + "</span>"
+    : t.tipo === "A" ? '<span class="f-estado a">Ventana de control · ' + esc(CICLO.meses[mes].nombre.toLowerCase()) + "</span>"
+    : '<span class="f-estado m">Monitoreo · ' + esc(CICLO.meses[mes].nombre.toLowerCase()) + "</span>";
+
+  // Pasadas del grupo cuya protección menciona esta plaga o enfermedad.
+  const palabras = PALABRAS_RIESGO[p.id] || [normalizar(p.nombre)];
   const g = grupoActual();
-  const enGrupo = new Set(unidadesGrupo().map(u => u.key));
-  const enVista = new Set(unidadesEnVista().map(u => u.key));
+  const enPasadas = [...g.foliar.map(x => ["foliar", x]), ...RAIZ.map(x => ["raiz", x])]
+    .map(([filaId, x]) => ({ filaId, x, lineas: x.proteccion.filter(l => palabras.some(w => normalizar(l).includes(w))) }))
+    .filter(r => r.lineas.length)
+    .sort((a, b) => a.x.mes - b.x.mes);
 
-  // Nutrición al suelo
-  $("progGranular").innerHTML =
-    '<div class="tablewrap"><table class="compact"><thead><tr><th>Rancho · cultivo</th><th>ha</th><th>Urea kg/ha</th><th>Sulfato K kg/ha</th><th>Urea t</th><th>Sulfato K t</th><th>Total t</th><th>Bultos 50 kg</th></tr></thead><tbody>' +
-    units.map(u => {
-      const r = GRANULAR[u.key];
-      const clase = enVista.has(u.key) ? "fila-sel" : enGrupo.has(u.key) ? "" : "fila-otra";
-      return '<tr class="' + clase + '"><td>' + esc(label(u)) + ' <span class="small">' + esc(u.age) + "</span></td><td>" + u.ha + "</td><td>" + r.ureaKgHa + "</td><td>" + r.potasioKgHa + "</td><td>" +
-        fmtNum(r.ureaT) + "</td><td>" + fmtNum(r.potasioT) + "</td><td><b>" + fmtNum(r.totalT) + "</b></td><td>" + fmtNum(r.bultos) + "</td></tr>";
-    }).join("") +
-    '</tbody><tfoot><tr><td>Total</td><td>' + GRANULAR_TOTAL.ha + "</td><td></td><td></td><td>" + fmtNum(GRANULAR_TOTAL.ureaT) + "</td><td>" + GRANULAR_TOTAL.potasioT.toFixed(1) + "</td><td>" + fmtNum(GRANULAR_TOTAL.totalT) + "</td><td>" + fmtNum(GRANULAR_TOTAL.bultos) + "</td></tr></tfoot></table></div>" +
-    '<div class="aplica">' + APLICACIONES_SUELO.map(a => '<div><span class="code sm">' + a.codigo + "</span><div><b>" + esc(a.periodo) + "</b> · " + esc(a.queSeAplica) + '<div class="small">' + esc(a.paraQue) + "</div></div></div>").join("") + "</div>";
+  const ventanas = '<ul class="f-ventanas">' + p.tramos.map(x =>
+    '<li class="' + (tramoEnMes(x, mes) ? "actual" : "") + '"><span class="badge ' + (x.tipo === "A" ? "a" : "m") + '">' + (x.tipo === "A" ? "Control" : "Monitoreo") + "</span>" +
+    "<b>" + rangoMeses(x.de, x.hasta) + "</b>" +
+    (x.texto && x.texto !== "Monitoreo" && x.texto !== "Ventana de control" ? " · " + esc(x.texto) : "") +
+    (x.detalle ? '<div class="small">' + esc(x.detalle) + "</div>" : "") + "</li>").join("") + "</ul>";
 
-  // Diagnóstico de suelo
-  $("progSuelo").innerHTML =
-    '<div class="tablewrap"><table class="compact suelo-tabla"><thead><tr><th>Tabla</th><th>pH</th><th>M.O. %</th><th>P ppm</th><th>K ppm</th><th>Mn</th></tr></thead><tbody>' +
-    TABLAS_SUELO.map(t => "<tr><td>Tabla " + t.tabla + "</td>" + celdaNivel(t.ph, 5.5, 6.0) + celdaNivel(t.mo, 1.0, 1.5) + "<td>" + t.p + "</td><td>" + t.k + '</td><td class="' + (t.mn === "Bajo" ? "lvl-rojo" : "") + '">' + esc(t.mn) + "</td></tr>").join("") +
-    "</tbody></table></div>" +
-    '<p class="small leyenda"><i class="lvl-rojo"></i>Limitante <i class="lvl-ambar"></i>Medio o límite <i class="lvl-verde"></i>Suficiente · En las 12 tablas: N ' + esc(SUELO_COMUN.n.toLowerCase()) + ", Ca " + esc(SUELO_COMUN.ca.toLowerCase()) + ", Mg " + esc(SUELO_COMUN.mg.toLowerCase()) + ", Zn " + esc(SUELO_COMUN.zn.toLowerCase()) + ", B en el " + esc(SUELO_COMUN.b.toLowerCase()) + ".</p>" +
-    '<h3 class="sub">Qué atiende el programa</h3><div class="atiende">' +
-    PROGRAMA_ATIENDE.map(([tema, situacion, manejo]) => "<div><b>" + esc(tema) + '</b><span class="small">' + esc(situacion) + "</span><p>" + esc(manejo) + "</p></div>").join("") + "</div>";
-
-  // Ingredientes activos del grupo, marcando lo que está en ventana de control este mes
-  const problemas = [...g.plagas, ...g.enfermedades];
-  $("progIngredientes").innerHTML =
-    '<div class="tablewrap"><table class="compact"><thead><tr><th>Problema</th><th>Época de riesgo</th><th>Cuándo actuar</th><th>Ingredientes activos</th></tr></thead><tbody>' +
-    problemas.map(p => {
-      const info = INGREDIENTES[p.id];
-      const ventana = p.tramos.find(t => tramoEnMes(t, prog.mes));
-      const badge = ventana ? ' <span class="badge ' + (ventana.tipo === "A" ? "a" : "m") + '">' + (ventana.tipo === "A" ? "Control en " : "Monitoreo en ") + esc(CICLO.meses[prog.mes].abbr.toLowerCase()) + "</span>" : "";
-      return "<tr><td><b>" + esc(info.nombre) + "</b>" + badge + "</td><td>" + esc(info.epoca) + "</td><td>" + esc(info.cuando) + "</td><td>" + esc(info.ingredientes) + "</td></tr>";
-    }).join("") + "</tbody></table></div>";
-
-  // Reglas de mezcla y manejo
-  $("progReglas").innerHTML = '<ul class="reglas">' + REGLAS.map(r => '<li><span class="tag">' + esc(r.tema) + "</span>" + esc(r.texto) + "</li>").join("") + "</ul>";
+  return {
+    cab: { color: esEnf ? "m-enf" : "m-plaga", seccion: esEnf ? "Enfermedad" : "Plaga", titulo: esc(info.nombre || p.nombre), sub: estadoMes },
+    cuerpo:
+      (t && t.detalle ? '<p class="f-lead">' + esc(t.detalle) + "</p>" : "") +
+      '<div class="f-datos"><div><span>Época de riesgo</span><b>' + esc(info.epoca || "—") + "</b></div><div><span>Cuándo actuar</span><b>" + esc(info.cuando || "—") + "</b></div></div>" +
+      bloque("Ingredientes activos de consulta", '<div class="f-ingredientes">' + String(info.ingredientes || "").split(/,\s*/).filter(Boolean).map(i => "<span>" + esc(i) + "</span>").join("") + "</div>" +
+        '<p class="small">Rotar modos de acción. Respetar intervalos de seguridad antes de cosecha.</p>', "ing") +
+      tiraMeses(p.tramos, mes, x => (x.tipo === "A" ? "a" : "m")) +
+      bloque("Calendario del ciclo", ventanas) +
+      (enPasadas.length ? bloque("En el programa de aplicaciones", '<ul class="f-pasadas">' + enPasadas.map(r =>
+        "<li>" + enlaceFicha(r.filaId, r.x.mes, "<b>" + esc(r.x.codigo) + "</b> " + CICLO.meses[r.x.mes].abbr, r.filaId) + "<span>" + r.lineas.map(esc).join("<br>") + "</span></li>").join("") + "</ul>") : "") +
+      '<div class="f-acciones"><button class="btn primary" data-monitoreo="' + esc(p.id) + '">Programar ' + (t && t.tipo === "A" ? "revisión y control" : "monitoreo") + "</button></div>"
+  };
 }
 
-// ---------------------------------------------------------------------------
-// Resumen corto para la pestaña de inicio
-// ---------------------------------------------------------------------------
+function fichaLabor(fila, t, mes) {
+  const l = fila.ref;
+  const toca = l.meses.includes(mes);
+  const sig = l.meses.find(m => m > mes);
+  const jovenes = units.filter(u => u.joven).map(label);
+  return {
+    cab: {
+      color: l.seccion === "podas" ? "m-podas" : "m-huerto", seccion: l.seccion === "podas" ? "Podas" : "Manejo del huerto y suelo",
+      titulo: esc(l.nombre),
+      sub: toca ? '<span class="f-estado ok">Periodo propuesto · ' + esc(CICLO.meses[mes].nombre.toLowerCase()) + "</span>"
+        : '<span class="f-estado off">Fuera de periodo en ' + esc(CICLO.meses[mes].nombre.toLowerCase()) + "</span>" + (sig !== undefined ? " Próxima: " + esc(nombreMes(sig)) : "")
+    },
+    cuerpo: '<p class="f-lead">' + esc(l.detalle) + "</p>" +
+      tiraMeses(fila.tramos, mes) +
+      (l.soloJovenes ? '<p class="small">Lotes jóvenes: ' + esc(jovenes.join(", ")) + ".</p>" : "") +
+      '<p class="small">Los meses marcan el periodo propuesto; se hace según necesidad, no cada mes por obligación.</p>' +
+      '<div class="f-acciones"><button class="btn primary" data-labor="' + esc(l.id) + '">Programar labor</button></div>'
+  };
+}
 
-function renderResumenMes() {
-  const box = $("homeMes");
-  if (!box) return;
+function construirFicha(fila, t, mes) {
+  const fn = { clima: fichaClima, fenologia: fichaFenologia, pasada: fichaPasada, suelo: fichaSuelo, analisis: fichaAnalisis, riesgo: fichaRiesgo, labor: fichaLabor }[fila.tipo];
+  return fn(fila, t, mes);
+}
+
+/** Abre la ficha de una fila. `pos` = mes con decimales donde se tocó (o null). */
+function abrirFicha(filaId, mes, pos = null) {
+  const fila = buscarFila(filaId);
+  if (!fila) return;
+  const t = (pos !== null && fila.tramos.find(x => pos >= x.de && pos < x.hasta)) || fila.tramos.find(x => tramoEnMes(x, mes)) || null;
+  prog.mes = mes;
+  fichaActual = { filaId, mes, pos };
+  mostrarFicha(construirFicha(fila, t, mes));
+  renderProgGantt();
+}
+
+/** Ficha de un mes completo: lo que antes era la "tarjeta del mes". */
+function abrirFichaMes(mes) {
+  const g = grupoActual();
+  prog.mes = mes;
+  fichaActual = { resumenMes: mes };
   const hoy = mesHoy();
-  const mes = hoy.indice;
-  const climaMes = CLIMA.filter(t => tramoEnMes(t, mes));
-  box.innerHTML =
-    '<div class="home-mes-head"><div><small>' + (hoy.enCiclo ? "Programa " + esc(CICLO.titulo) : "Mismo mes del programa " + esc(CICLO.titulo)) + "</small><h3>" + esc(nombreMes(mes)) + "</h3></div>" +
-    climaMes.map(c => '<span class="chip ' + c.clase + '">' + esc(c.texto) + "</span>").join("") + "</div>" +
-    '<div class="home-mes-grid">' +
-    Object.values(GRUPOS).map(g => {
-      const { actual, siguiente } = pasadaDelMes(g.foliar, mes);
-      const control = [...g.plagas, ...g.enfermedades].filter(p => p.tramos.some(t => t.tipo === "A" && tramoEnMes(t, mes))).map(p => p.nombre);
-      const ha = unidadesGrupo(g).reduce((s, u) => s + u.ha, 0);
-      return '<div class="home-grupo"><h4>' + esc(g.nombre) + ' <span class="small">' + ha + " ha</span></h4>" +
-        (actual
-          ? '<p><span class="code sm">' + esc(actual.codigo) + "</span> " + esc(actual.etapa) + "</p>"
-          : '<p class="small">Sin pasada foliar. Próxima: ' + (siguiente ? esc(siguiente.codigo + " · " + CICLO.meses[siguiente.mes].abbr) : "—") + "</p>") +
-        '<p class="small"><b>Control:</b> ' + (control.length ? esc(control.join(", ")) : "sin ventanas") + "</p>" +
-        '<button class="btn noPrint" data-abrir-grupo="' + g.id + '">Ver programa</button></div>';
-    }).join("") +
-    "</div>";
+  const clima = CLIMA.filter(t => tramoEnMes(t, mes)).map(c => '<span class="chip ' + c.clase + '">' + esc(c.texto) + "</span>").join("");
+  const fases = g.fenologia.map(f => {
+    const t = f.tramos.find(x => tramoEnMes(x, mes));
+    return t ? enlaceFicha(f.id, mes, '<span class="small">' + esc(f.nombre) + "</span> " + esc(t.texto)) : "";
+  }).join("");
+
+  const nut = [
+    ...g.foliar.filter(p => p.mes === mes).map(p => enlaceFicha("foliar", mes, "<b>" + esc(p.codigo) + "</b> " + esc(p.etapa), "foliar")),
+    ...RAIZ.filter(p => p.mes === mes).map(p => enlaceFicha("raiz", mes, "<b>" + esc(p.codigo) + "</b> " + esc(p.etapa), "raiz")),
+    ...APLICACIONES_SUELO.filter(a => tramoEnMes(a, mes)).map(a => enlaceFicha("suelo", mes, "<b>" + a.codigo + "</b> " + esc(a.queSeAplica), "suelo")),
+    ...g.analisis.filter(a => tramoEnMes(a, mes)).map(a => enlaceFicha("analisis", mes, a.texto === "Hoja" ? "Muestreo foliar" : "Análisis de suelo"))
+  ];
+  const sigFoliar = g.foliar.find(p => p.mes > mes);
+
+  const riesgos = [...g.plagas, ...g.enfermedades].map(p => ({ p, t: p.tramos.find(t => tramoEnMes(t, mes)) })).filter(x => x.t);
+  const control = riesgos.filter(x => x.t.tipo === "A"), monitoreo = riesgos.filter(x => x.t.tipo === "M");
+  const hayJovenes = unidadesEnVista().some(u => u.joven);
+  const labores = LABORES.filter(l => l.meses.includes(mes) && (!l.soloJovenes || hayJovenes));
+
+  const claves = unidadesEnVista().map(u => u.key);
+  const ym = fechaMesCiclo(mes, CICLO.inicio).slice(0, 7);
+  const actsMes = estado.activities.filter(a => claves.includes(a.unit) && (a.date || "").startsWith(ym));
+  const pendientes = actsMes.filter(a => !["Realizada", "Cancelada"].includes(a.status)).length;
+  const recsMes = estado.recipes.filter(r => claves.includes(r.unit) && (r.applicationDate || "").startsWith(ym)).length;
+
+  mostrarFicha({
+    cab: {
+      color: "m-mes", seccion: grupoActual().nombre + " · mes " + (mes + 1) + " de 12" + (hoy.enCiclo && hoy.indice === mes ? " · hoy" : ""),
+      titulo: esc(nombreMes(mes)), sub: clima
+    },
+    cuerpo:
+      (fases ? bloque("Fenología", '<div class="f-links">' + fases + "</div>") : "") +
+      bloque("Nutrición", nut.length ? '<div class="f-links">' + nut.join("") + "</div>"
+        : '<p class="small">Sin pasada este mes.' + (sigFoliar ? " Próxima: " + enlaceFicha("foliar", sigFoliar.mes, "<b>" + esc(sigFoliar.codigo) + "</b> " + CICLO.meses[sigFoliar.mes].abbr, "foliar") : "") + "</p>") +
+      bloque("Ventana de control · " + control.length, control.length ? '<div class="f-links">' + control.map(({ p }) => enlaceFicha(p.id, mes, esc(p.nombre), "ctl")).join("") + "</div>" : '<p class="small">Ninguna plaga o enfermedad en ventana de control.</p>') +
+      bloque("Monitoreo · " + monitoreo.length, monitoreo.length ? '<div class="f-links">' + monitoreo.map(({ p, t }) => enlaceFicha(p.id, mes, esc(p.nombre) + (t.texto !== "Monitoreo" ? ' <span class="small">' + esc(t.texto) + "</span>" : ""), "mon")).join("") + "</div>" : '<p class="small">Sin monitoreos específicos.</p>') +
+      bloque("Labores culturales · " + labores.length, '<div class="f-links">' + labores.map(l => enlaceFicha(l.id, mes, esc(l.nombre), l.seccion)).join("") + "</div>") +
+      bloque("Bitácora de este mes", "<p><b>" + actsMes.length + "</b> labores (" + pendientes + " pendientes) · <b>" + recsMes + '</b> recomendaciones</p><button class="btn" data-ir="activities">Abrir bitácora</button>')
+  });
+  renderProgGantt();
+}
+
+function mostrarFicha({ cab, cuerpo }) {
+  const d = $("progFicha");
+  $("fichaHead").innerHTML = encabezadoFicha(cab);
+  $("fichaCuerpo").innerHTML = cuerpo;
+  const [ant, sig] = all("#progFicha [data-ficha-nav]");
+  ant.disabled = prog.mes === 0;
+  sig.disabled = prog.mes === 11;
+  $("fichaCuerpo").scrollTop = 0;
+  if (!d.open) d.showModal();
+}
+
+function cerrarFicha() {
+  const d = $("progFicha");
+  if (d.open) d.close();
+  fichaActual = null;
+}
+
+/** Flechas ‹ › de la ficha: misma fila (o mismo resumen) en el mes anterior o siguiente. */
+function moverFicha(paso) {
+  if (!fichaActual) return;
+  const mes = Math.min(11, Math.max(0, prog.mes + paso));
+  if (fichaActual.resumenMes !== undefined) { abrirFichaMes(mes); return; }
+  const fila = buscarFila(fichaActual.filaId);
+  // En pasadas conviene saltar a la anterior o siguiente pasada, no al mes vacío.
+  if (fila.tipo === "pasada") {
+    const meses = fila.tramos.map(t => t.de);
+    const destino = paso > 0 ? meses.find(m => m > prog.mes) : [...meses].reverse().find(m => m < prog.mes);
+    if (destino !== undefined) { abrirFicha(fila.id, destino, destino); return; }
+  }
+  abrirFicha(fila.id, mes, null);
 }
 
 // ---------------------------------------------------------------------------
@@ -426,33 +579,44 @@ function prepararLabor({ tarea, etapa = "Mantenimiento", notas, area, u = unidad
   setTimeout(() => f.elements.date.focus(), 350);
 }
 
-function onProgMesClick(e) {
+function onFichaClick(e) {
+  if (e.target === $("progFicha")) { cerrarFicha(); return; } // clic fuera de la ficha
   const b = e.target.closest("button");
   if (!b) return;
   const g = grupoActual();
 
-  if (b.dataset.mesnav) {
-    if (b.dataset.mesnav === "hoy") prog.mes = mesHoy().indice;
-    else prog.mes = Math.min(11, Math.max(0, prog.mes + Number(b.dataset.mesnav)));
-    renderPrograma();
-  } else if (b.dataset.mesIr) {
-    prog.mes = Number(b.dataset.mesIr);
-    renderPrograma();
+  if (b.hasAttribute("data-cerrar")) {
+    cerrarFicha();
+  } else if (b.dataset.fichaNav) {
+    moverFicha(Number(b.dataset.fichaNav));
+  } else if (b.dataset.abrir) {
+    const mes = Number(b.dataset.mes);
+    abrirFicha(b.dataset.abrir, mes, mes);
   } else if (b.dataset.crear) {
     const [tipo, codigo] = b.dataset.crear.split(":");
     const p = (tipo === "raiz" ? RAIZ : g.foliar).find(x => x.codigo === codigo);
-    if (p) crearRecomendacionDesdePasada(p);
+    if (p) { cerrarFicha(); crearRecomendacionDesdePasada(p); }
   } else if (b.dataset.labor) {
     const l = LABORES.find(x => x.id === b.dataset.labor);
-    if (l) prepararLabor({ tarea: l.tarea, notas: l.nombre + ". " + l.detalle });
+    if (l) { cerrarFicha(); prepararLabor({ tarea: l.tarea, notas: l.nombre + ". " + l.detalle }); }
   } else if (b.dataset.monitoreo) {
     const p = [...g.plagas, ...g.enfermedades].find(x => x.id === b.dataset.monitoreo);
     const info = INGREDIENTES[b.dataset.monitoreo];
     const t = p && p.tramos.find(x => tramoEnMes(x, prog.mes));
-    if (p) prepararLabor({
+    if (!p) return;
+    cerrarFicha();
+    prepararLabor({
       tarea: "Monitoreo de plagas y enfermedades",
       notas: p.nombre + (t ? " · " + (t.tipo === "A" ? "ventana de control" : "monitoreo") : "") +
         (info ? ". Actuar si: " + info.cuando.toLowerCase() + ". Ingredientes de consulta: " + info.ingredientes + "." : "")
+    });
+  } else if (b.dataset.muestreo) {
+    cerrarFicha();
+    prepararLabor({
+      tarea: "Otra labor",
+      notas: b.dataset.muestreo === "hoja"
+        ? "Muestreo foliar: hojas de brote de primavera de 4–6 meses, en ramas sin fruto."
+        : "Muestreo de suelo por tabla para análisis (pH, M.O., N, P, K, Ca, Mg, Mn, Zn, B)."
     });
   } else if (b.dataset.suelo) {
     // "A1|Cañadas|Limón": solo el primer "|" separa; la clave de la unidad también lleva "|".
@@ -462,39 +626,16 @@ function onProgMesClick(e) {
     const a = APLICACIONES_SUELO.find(x => x.codigo === codigo);
     const u = unit(key);
     const r = repartoAplicacion(GRANULAR[key], a);
+    cerrarFicha();
     prepararLabor({
       u, area: u.ha, tarea: "Fertilización al suelo", etapa: "Desarrollo de fruto",
       notas: "Aplicación " + codigo.slice(1) + " al suelo (" + a.periodo.toLowerCase() + "): urea " + fmtNum(Math.round(r.ureaKg)) + " kg (" + r.ureaBultos + " bultos) + sulfato de potasio " +
         fmtNum(Math.round(r.potasioKg)) + " kg (" + r.potasioBultos + " bultos). Al voleo, con humedad en el suelo."
     });
   } else if (b.dataset.ir) {
+    cerrarFicha();
     navigate(b.dataset.ir);
   }
-}
-
-/** Clic en el calendario: plegar secciones o elegir el mes donde se hizo clic. */
-function onProgGanttClick(e) {
-  const sec = e.target.closest("[data-sec]");
-  if (sec) {
-    prog.plegadas[sec.dataset.sec] = !prog.plegadas[sec.dataset.sec];
-    guardarPreferencias();
-    renderProgGantt();
-    return;
-  }
-  const head = e.target.closest("[data-mes]");
-  let mes = head ? Number(head.dataset.mes) : null;
-  if (mes === null) {
-    const row = e.target.closest(".g-row");
-    const track = row && row.querySelector(".g-track");
-    if (!track) return;
-    const r = track.getBoundingClientRect();
-    mes = Math.floor((e.clientX - r.left) / r.width * 12);
-    if (mes < 0 || mes > 11) return;
-  }
-  prog.mes = mes;
-  renderPrograma();
-  const panel = $("progMes").getBoundingClientRect();
-  if (panel.top < 0 || panel.top > window.innerHeight) $("progMes").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function initPrograma() {
@@ -518,21 +659,12 @@ function initPrograma() {
     guardarPreferencias();
     renderProgGantt();
   };
-  $("progMes").onclick = onProgMesClick;
+  $("progHoy").onclick = () => abrirFichaMes(mesHoy().indice);
   $("progGantt").onclick = onProgGanttClick;
+  $("progFicha").onclick = onFichaClick;
+  $("progFicha").addEventListener("close", () => { fichaActual = null; });
   $("printPrograma").onclick = () => window.print();
 
-  $("homeMes").onclick = e => {
-    const b = e.target.closest("[data-abrir-grupo]");
-    if (!b) return;
-    prog.grupo = b.dataset.abrirGrupo;
-    prog.lote = "";
-    prog.mes = mesHoy().indice;
-    guardarPreferencias();
-    renderPrograma();
-    navigate("programa");
-    mostrarMesEnGantt();
-  };
   // Mientras la pestaña está oculta no se puede medir; se ajusta al abrirla.
   document.querySelector('.nav [data-tab="programa"]').addEventListener("click", mostrarMesEnGantt);
 }

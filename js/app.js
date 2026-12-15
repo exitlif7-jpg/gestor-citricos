@@ -24,14 +24,11 @@ function startApp() {
   initRecomendaciones();
   initLabores();
   initCosecha();
-  $("backupBtn").onclick = exportBackup;
-  $("restoreBtn").onclick = importBackup;
 
   // Deja cada formulario en su estado inicial (fecha de hoy, primera unidad, etc.).
   clearRecipe();
   clearActivity();
   clearHarvest();
-  renderRecipeBatch();
   renderAll();
   initSinConexion();
 }

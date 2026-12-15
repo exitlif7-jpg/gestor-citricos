@@ -1,5 +1,5 @@
 "use strict";
-// Guardado en el navegador (localStorage) y respaldos en archivo JSON.
+// Guardado en el navegador (localStorage). La base de datos en la nube llega en el paso 4.
 // Las claves no cambian respecto a la versión anterior, para conservar los datos ya capturados.
 
 const STORAGE_KEYS = {
@@ -9,7 +9,7 @@ const STORAGE_KEYS = {
 };
 
 /** Estado de la app: todo lo que se captura vive aquí. */
-const estado = { recipes: [], activities: [], harvests: [], recipeBatch: [] };
+const estado = { recipes: [], activities: [], harvests: [] };
 
 function readList(storageKey) {
   try {
@@ -34,36 +34,4 @@ function save() {
     console.error(e);
     alert("No se pudo guardar en este navegador.");
   }
-}
-
-function exportBackup() {
-  const data = { recipes: estado.recipes, activities: estado.activities, harvests: estado.harvests };
-  downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), "Respaldo_gestor_citricos.json");
-}
-
-function importBackup() {
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = ".json,application/json";
-  input.onchange = async () => {
-    let data;
-    try {
-      data = JSON.parse(await input.files[0].text());
-      const valid = data && ["recipes", "activities", "harvests"].every(k => data[k] === undefined || Array.isArray(data[k]));
-      if (!valid) throw new Error("formato");
-    } catch {
-      alert("El archivo de respaldo no tiene el formato esperado.");
-      return;
-    }
-    const msg = "Importar este respaldo reemplazará TODOS los datos actuales (" +
-      estado.recipes.length + " recomendaciones, " + estado.activities.length + " labores, " +
-      estado.harvests.length + " cosechas). ¿Continuar?";
-    if (!confirm(msg)) return;
-    estado.recipes = data.recipes || [];
-    estado.activities = data.activities || [];
-    estado.harvests = data.harvests || [];
-    save();
-    renderAll();
-  };
-  input.click();
 }

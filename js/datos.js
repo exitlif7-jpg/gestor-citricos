@@ -21,16 +21,6 @@ const varieties = {
   "Naranja": ["Sin especificar", "Valencia", "Valencia Late", "Navel", "Otra"]
 };
 
-// Resumen de los 12 análisis de suelo (detalle por tabla en programa-datos.js).
-const soilProfile = [
-  ["pH", "5.0 – 6.5 · ácido"],
-  ["Materia orgánica", "0.3 – 2.3 %"],
-  ["Nitrógeno", "Muy bajo · limitante"],
-  ["Fósforo", "Medio · 15–18 ppm"],
-  ["Potasio", "Medio · 185–222 ppm"],
-  ["Magnesio", "Suficiente"]
-];
-
 const cropColors = { "Limón": "#d5bd40", "Toronja": "#e88148", "Naranja": "#e7a02e" };
 const chartCropColors = { "Limón": "#c7ad32", "Toronja": "#e27b45", "Naranja": "#df9b28" };
 const caliberColors = { "Extra": "#e27b45", "Grande": "#39795a", "Mediano": "#8bab61", "Chico": "#d6b641", "Sin clasificar": "#aab5af" };

@@ -101,9 +101,11 @@ const INGREDIENTES = {
 };
 
 // Atajos para escribir las ventanas de plagas: vM = monitoreo, vA = ventana de control.
-const vM = (de, hasta, texto = "Monitoreo") => ({ de, hasta, tipo: "M", texto });
-const vA = (de, hasta, texto = "Ventana de control") => ({ de, hasta, tipo: "A", texto });
+const vM = (de, hasta, texto = "Monitoreo", detalle = "") => ({ de, hasta, tipo: "M", texto, detalle });
+const vA = (de, hasta, texto = "Ventana de control", detalle = "") => ({ de, hasta, tipo: "A", texto, detalle });
 
+// Las ventanas combinan el PDF (fuente principal) con el calendario HTML anterior,
+// que agrega detalle (cortes selectivos, floración escalonada, meses extra de monitoreo).
 const GRUPOS = {
   limon: {
     id: "limon",
@@ -112,12 +114,23 @@ const GRUPOS = {
     prefijo: "N",
     nota: "",
     fenologia: [
-      { id: "floracion", nombre: "Floración", tramos: [{ de: 0, hasta: 2, texto: "Inducción" }, { de: 2, hasta: 4, texto: "Floración" }] },
-      { id: "fruto", nombre: "Cuajado y fruto", tramos: [{ de: 3.5, hasta: 5, texto: "Cuajado" }, { de: 5, hasta: 10, texto: "Desarrollo y calibre del fruto" }] },
-      { id: "cosecha", nombre: "Cosecha", tramos: [{ de: 6, hasta: 12, texto: "Cosecha" }] },
-      { id: "brotacion", nombre: "Brotación", tramos: [{ de: 2, hasta: 4, texto: "Flush de primavera" }, { de: 7, hasta: 9, texto: "Flush de verano" }, { de: 10, hasta: 12, texto: "Flush de otoño" }] }
+      { id: "floracion", nombre: "Floración", tramos: [
+        { de: 0, hasta: 2, texto: "Inducción", detalle: "Inducción floral invernal; preparación floral antes de la brotación." },
+        { de: 2, hasta: 4, texto: "Floración", detalle: "Floración de primavera con brotes tiernos; transición a cuajado en marzo." },
+        { de: 6, hasta: 8, texto: "Escalonada", detalle: "Brotación y floración escalonada con las lluvias de verano." }] },
+      { id: "fruto", nombre: "Cuajado y fruto", tramos: [
+        { de: 3.5, hasta: 5, texto: "Cuajado", detalle: "Cuajado y crecimiento inicial del fruto." },
+        { de: 5, hasta: 10, texto: "Desarrollo y calibre del fruto", detalle: "Desarrollo del fruto (mayo) y calibre y calidad (junio a septiembre)." }] },
+      { id: "cosecha", nombre: "Cosecha", tramos: [
+        { de: 0, hasta: 2, texto: "Cosecha", detalle: "Cortes de invierno." },
+        { de: 2, hasta: 6, texto: "Cortes selectivos", detalle: "Cortes selectivos durante floración y cuajado." },
+        { de: 6, hasta: 12, texto: "Cosecha", detalle: "Cosecha principal de verano y otoño." }] },
+      { id: "brotacion", nombre: "Brotación", tramos: [
+        { de: 2, hasta: 5, texto: "Flush de primavera", detalle: "Brote de primavera (feb–abr): ventana principal de psílido y minador." },
+        { de: 7, hasta: 9, texto: "Flush de verano", detalle: "Brote de verano (jul–ago)." },
+        { de: 10, hasta: 12, texto: "Flush de otoño", detalle: "Brote de otoño (oct–nov)." }] }
     ],
-    analisis: [{ de: 1, hasta: 2, texto: "Suelo" }, { de: 8.5, hasta: 10, texto: "Hoja" }],
+    analisis: [{ de: 1, hasta: 2, texto: "Suelo" }, { de: 7, hasta: 10, texto: "Hoja" }],
     foliar: [
       {
         codigo: "N1", mes: 0, etapa: "Reposo y prefloración", etapaForm: "Prefloración",
@@ -178,12 +191,12 @@ const GRUPOS = {
       { id: "psilido", nombre: "Psílido / HLB", tramos: [vM(0, 2), vA(2, 4, "Brote de primavera"), vM(4, 7), vA(7, 9, "Brote de verano"), vM(9, 10), vA(10, 12, "Brote de otoño")] },
       { id: "minador", nombre: "Minador de la hoja", tramos: [vA(2, 4, "Brote de primavera"), vA(7, 9, "Brote de verano"), vA(10, 12, "Brote de otoño")] },
       { id: "trips", nombre: "Trips", tramos: [vM(1, 2), vA(2, 5, "Floración y cuajado")] },
-      { id: "acaros", nombre: "Ácaros", tramos: [vM(3, 4), vA(4, 6), vM(6, 7)] }
+      { id: "acaros", nombre: "Ácaros", tramos: [vM(2, 4), vA(4, 6), vM(6, 7), vM(9, 10, "Monitoreo", "Monitoreo de ácaros al final de lluvias (N8).")] }
     ],
     enfermedades: [
-      { id: "tizon", nombre: "Tizón floral / antracnosis", tramos: [vM(1, 2), vA(2, 5, "Floración con humedad")] },
-      { id: "phytophthora", nombre: "Phytophthora", tramos: [vM(5, 6), vA(6, 11, "Lluvias"), vM(11, 12)] },
-      { id: "mancha", nombre: "Mancha grasienta / roña", tramos: [vM(6, 7), vA(7, 10), vM(10, 11)] }
+      { id: "tizon", nombre: "Tizón floral / antracnosis", tramos: [vM(1, 2, "Monitoreo", "Revisión de botones florales y humedad."), vA(2, 5, "Floración con humedad")] },
+      { id: "phytophthora", nombre: "Phytophthora", tramos: [vM(5, 6, "Monitoreo", "Monitoreo preventivo antes de lluvias."), vA(6, 11, "Lluvias"), vM(11, 12, "Monitoreo", "Revisión de cuello y tronco.")] },
+      { id: "mancha", nombre: "Mancha grasienta / roña", tramos: [vM(5, 6, "Monitoreo", "Monitoreo antes del inicio de lluvias."), vA(6, 10, "Lluvias"), vM(10, 11)] }
     ]
   },
 
@@ -194,12 +207,21 @@ const GRUPOS = {
     prefijo: "T",
     nota: "Naranja sigue el mismo programa que toronja, con énfasis en potasio y calcio durante el calibre para calidad de jugo y firmeza de cáscara.",
     fenologia: [
-      { id: "floracion", nombre: "Floración", tramos: [{ de: 2, hasta: 4.5, texto: "Floración" }] },
-      { id: "fruto", nombre: "Cuajado y fruto", tramos: [{ de: 3.5, hasta: 6, texto: "Cuajado" }, { de: 6, hasta: 10, texto: "Desarrollo y calibre del fruto" }, { de: 10, hasta: 11, texto: "Color" }] },
-      { id: "cosecha", nombre: "Cosecha", tramos: [{ de: 0, hasta: 4, texto: "Cosecha" }, { de: 11, hasta: 12, texto: "Cosecha" }] },
-      { id: "brotacion", nombre: "Brotación", tramos: [{ de: 2, hasta: 4, texto: "Flush de primavera" }, { de: 7, hasta: 9, texto: "Flush de verano" }, { de: 11, hasta: 12, texto: "Flush de otoño" }] }
+      { id: "floracion", nombre: "Floración", tramos: [
+        { de: 2, hasta: 5, texto: "Floración", detalle: "Floración de primavera (feb–mar), floración plena en marzo y cierre en abril." }] },
+      { id: "fruto", nombre: "Cuajado y fruto", tramos: [
+        { de: 3.5, hasta: 6, texto: "Cuajado", detalle: "Cuajado de fruto (abril–mayo)." },
+        { de: 6, hasta: 9.5, texto: "Desarrollo y calibre del fruto", detalle: "Desarrollo y calibre; en naranja, énfasis en calcio y potasio." },
+        { de: 9.5, hasta: 11, texto: "Color", detalle: "Coloración y maduración del fruto." }] },
+      { id: "cosecha", nombre: "Cosecha", tramos: [
+        { de: 0, hasta: 4, texto: "Cosecha", detalle: "Cosecha de naranja y toronja; cierre en febrero–marzo." },
+        { de: 10, hasta: 12, texto: "Cosecha", detalle: "Inicio de cosecha (octubre–noviembre)." }] },
+      { id: "brotacion", nombre: "Brotación", tramos: [
+        { de: 2, hasta: 5, texto: "Flush de primavera", detalle: "Brote de primavera (feb–abr)." },
+        { de: 7, hasta: 9, texto: "Flush de verano", detalle: "Brote de verano (jul–ago)." },
+        { de: 11, hasta: 12, texto: "Flush de otoño", detalle: "Brote de otoño y postcosecha." }] }
     ],
-    analisis: [{ de: 1, hasta: 2, texto: "Suelo" }, { de: 8.5, hasta: 10, texto: "Hoja" }],
+    analisis: [{ de: 1, hasta: 2, texto: "Suelo" }, { de: 8, hasta: 10, texto: "Hoja" }],
     foliar: [
       {
         codigo: "T1", mes: 1, etapa: "Prefloración", etapaForm: "Prefloración",
@@ -255,12 +277,15 @@ const GRUPOS = {
       { id: "minador", nombre: "Minador de la hoja", tramos: [vA(2, 4, "Brote de primavera"), vA(7, 9, "Brote de verano"), vA(11, 12, "Brote de otoño")] },
       { id: "trips", nombre: "Trips", tramos: [vM(1, 2), vA(2, 5, "Floración y cuajado")] },
       { id: "acaros", nombre: "Ácaros", tramos: [vM(3, 4), vA(4, 6), vM(6, 7)] },
-      { id: "mosca", nombre: "Mosca de la fruta", tramos: [vM(0, 4, "Trampeo"), vM(8, 9, "Instalar trampeo"), vA(9, 12, "Color y cosecha")] }
+      { id: "mosca", nombre: "Mosca de la fruta", tramos: [
+        vM(0, 4, "Trampeo", "Trampeo activo durante la cosecha y al cierre."),
+        vM(8, 10, "Trampeo y cebos", "Instalar trampeo (agosto) y cebo con proteína hidrolizada y spinosad (septiembre)."),
+        vA(10, 12, "Color y cosecha", "Continuar cebos durante color y cosecha.")] }
     ],
     enfermedades: [
-      { id: "tizon", nombre: "Tizón floral / antracnosis", tramos: [vM(1, 2), vA(2, 5, "Floración con humedad")] },
-      { id: "phytophthora", nombre: "Phytophthora", tramos: [vM(5, 6), vA(6, 11, "Lluvias"), vM(11, 12)] },
-      { id: "mancha", nombre: "Mancha grasienta", tramos: [vM(6, 7), vA(7, 11, "Lluvias")] }
+      { id: "tizon", nombre: "Tizón floral / antracnosis", tramos: [vM(1, 2, "Monitoreo", "Revisión de botón floral y humedad."), vA(2, 5, "Floración con humedad")] },
+      { id: "phytophthora", nombre: "Phytophthora", tramos: [vM(5, 6, "Monitoreo", "Monitoreo preventivo antes de lluvias."), vA(6, 11, "Lluvias"), vM(11, 12, "Monitoreo", "Revisión de cuello y tronco.")] },
+      { id: "mancha", nombre: "Mancha grasienta / roña", tramos: [vM(5, 6, "Monitoreo", "Monitoreo antes del inicio de lluvias."), vA(6, 11, "Lluvias")] }
     ]
   }
 };
@@ -269,17 +294,17 @@ const GRUPOS = {
 // ejecución; las recurrentes se hacen según necesidad, no cada mes por obligación.
 // `tarea` es la opción equivalente del formulario de "Labores de rancho".
 const LABORES = [
-  { id: "poda-formacion", seccion: "podas", nombre: "Poda de formación", meses: [0, 1], tarea: "Poda de formación", soloJovenes: true, detalle: "Principalmente en plantaciones jóvenes (Potingo y La Poza)." },
-  { id: "poda-mantenimiento", seccion: "podas", nombre: "Poda de mantenimiento", meses: [0, 1], tarea: "Otra labor", detalle: "En plantaciones adultas, para conservar la estructura y permitir iluminación y aireación." },
+  { id: "poda-formacion", seccion: "podas", nombre: "Poda de formación", meses: [0, 1, 10, 11], tarea: "Poda de formación", soloJovenes: true, detalle: "Principalmente en plantaciones jóvenes (Potingo y La Poza). Sin podas severas en floración, cuajado ni desarrollo activo de fruta." },
+  { id: "poda-mantenimiento", seccion: "podas", nombre: "Poda de mantenimiento", meses: [0, 1, 10, 11], tarea: "Otra labor", detalle: "En plantaciones adultas, para conservar la estructura y permitir iluminación y aireación. Principal en dic–ene; oct–nov según necesidad." },
   { id: "poda-sanitaria", seccion: "podas", nombre: "Poda sanitaria", meses: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], tarea: "Poda sanitaria", detalle: "Todo el año, cuando se detecten ramas secas, quebradas o enfermas." },
-  { id: "deschuponado", seccion: "podas", nombre: "Deschuponado", meses: [1, 2, 3, 5, 7, 8, 10], tarea: "Otra labor", detalle: "Retiro de chupones que compiten con la copa productiva." },
-  { id: "chapeo", seccion: "huerto", nombre: "Chapeo de calles", meses: [2, 3, 4, 5, 6, 7, 8, 9, 10], tarea: "Control de maleza", detalle: "Control de arvenses, sobre todo en lluvias." },
-  { id: "cajetes", seccion: "huerto", nombre: "Limpieza de cajetes", meses: [1, 2, 4, 6, 7, 9], tarea: "Control de maleza", detalle: "Antes de las aplicaciones al suelo y en lluvias." },
-  { id: "limpieza-sanitaria", seccion: "huerto", nombre: "Limpieza sanitaria", meses: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], tarea: "Otra labor", detalle: "Retiro de fruta caída y material enfermo." },
+  { id: "deschuponado", seccion: "podas", nombre: "Deschuponado", meses: [1, 2, 3, 5, 6, 7, 8, 10], tarea: "Otra labor", detalle: "Retiro de chupones que compiten con la copa productiva, según necesidad." },
+  { id: "chapeo", seccion: "huerto", nombre: "Chapeo de calles", meses: [0, 2, 3, 4, 5, 6, 7, 8, 9, 10], tarea: "Control de maleza", detalle: "Control de arvenses; más frecuente en lluvias (may–ago)." },
+  { id: "cajetes", seccion: "huerto", nombre: "Limpieza de cajetes", meses: [0, 1, 2, 4, 5, 6, 7, 8, 9, 10], tarea: "Control de maleza", detalle: "Antes de las aplicaciones al suelo y durante lluvias." },
+  { id: "limpieza-sanitaria", seccion: "huerto", nombre: "Limpieza sanitaria", meses: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], tarea: "Otra labor", detalle: "Retiro de fruta caída y material enfermo; reforzar en ago–sep." },
   { id: "drenajes", seccion: "huerto", nombre: "Mantenimiento de drenajes", meses: [4, 5, 6, 7, 8, 9], tarea: "Mantenimiento de drenajes", detalle: "Preparar y mantener salidas de agua en zonas con encharcamiento." },
-  { id: "acolchado", seccion: "huerto", nombre: "Acolchado / composta", meses: [5, 6, 10], tarea: "Otra labor", detalle: "Composta en lotes de materia orgánica baja (tablas 1, 7 y 10)." },
-  { id: "reposicion", seccion: "huerto", nombre: "Reposición de árboles", meses: [2, 3], tarea: "Otra labor", detalle: "Replante de fallas." },
-  { id: "caminos", seccion: "huerto", nombre: "Mantenimiento de caminos", meses: [4, 5, 9, 10], tarea: "Otra labor", detalle: "Antes y después de lluvias, para sacar la fruta." }
+  { id: "acolchado", seccion: "huerto", nombre: "Acolchado / composta", meses: [1, 5, 6, 8, 9, 10], tarea: "Otra labor", detalle: "Composta en lotes de materia orgánica baja (0.3–2.3 % M.O.; tablas 1, 7 y 10)." },
+  { id: "reposicion", seccion: "huerto", nombre: "Reposición de árboles", meses: [2, 3, 5, 6, 7], tarea: "Otra labor", detalle: "Replante de fallas; de preferencia al inicio de lluvias (jun)." },
+  { id: "caminos", seccion: "huerto", nombre: "Mantenimiento de caminos", meses: [0, 1, 4, 5, 8, 9, 10], tarea: "Otra labor", detalle: "Antes y después de lluvias, y en cosecha para sacar la fruta." }
 ];
 
 // Análisis de suelo de las 12 tablas.

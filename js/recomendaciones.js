@@ -160,33 +160,6 @@ function saveRecipeRecord() {
   alert("Recomendación guardada.");
 }
 
-function renderRecipeBatch() {
-  const batch = estado.recipeBatch;
-  $("recipeBatchCount").textContent = batch.length;
-  $("addRecipeToBatch").textContent = "Agregar recomendación al lote (" + batch.length + ")";
-  $("saveRecipeBatch").textContent = "Guardar todas (" + batch.length + ")";
-  $("saveRecipeBatch").disabled = !batch.length;
-  $("recipeBatchList").innerHTML = batch.length
-    ? batch.map((r, i) =>
-        '<article class="saved"><h3>' + esc(r.name) + "</h3>" +
-        "<div>" + esc(fmtDate(r.applicationDate)) + " · " + esc(label(unit(r.unit))) + " · " + esc(r.variety) + " · " + esc(r.stage) + " · " + r.products.length + " productos</div>" +
-        '<div class="actions"><button class="btn" data-editdraft="' + i + '">Editar</button><button class="btn danger" data-removedraft="' + i + '">Quitar</button></div></article>'
-      ).join("")
-    : '<div class="empty">Agrega una o varias recomendaciones y guárdalas juntas.</div>';
-}
-
-function saveRecipeBatch() {
-  if (!estado.recipeBatch.length) return;
-  const rows = estado.recipeBatch.map(({ id, draftId, ...rest }) => ({ ...rest, id: newRecordId("rec") }));
-  estado.recipes = [...rows, ...estado.recipes];
-  save();
-  renderSaved();
-  updateRecommendationOptions();
-  estado.recipeBatch = [];
-  renderRecipeBatch();
-  alert(rows.length + " recomendaciones guardadas por unidad productiva.");
-}
-
 function closeSavedFolder() {
   $("savedFolder").classList.add("hidden");
   $("toggleSaved").firstChild.textContent = "Abrir recomendaciones guardadas (";
@@ -254,29 +227,6 @@ function initRecomendaciones() {
 
   $("addProduct").onclick = () => { addProduct(); renderSheet(); };
   $("clearRecipe").onclick = clearRecipe;
-
-  $("addRecipeToBatch").onclick = () => {
-    const x = validRecipe();
-    if (!x) return;
-    x.id = "";
-    estado.recipeBatch.push(x);
-    renderRecipeBatch();
-    clearRecipe();
-  };
-  $("recipeBatchList").onclick = e => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    const i = Number(b.dataset.editdraft ?? b.dataset.removedraft);
-    if (!Number.isInteger(i) || !estado.recipeBatch[i]) return;
-    const [draft] = estado.recipeBatch.splice(i, 1);
-    renderRecipeBatch();
-    if (b.dataset.editdraft !== undefined) {
-      setRecipe(draft, true);
-      navigate("recipes");
-    }
-  };
-  $("saveRecipeBatch").onclick = saveRecipeBatch;
-  $("clearRecipeBatch").onclick = () => { estado.recipeBatch = []; renderRecipeBatch(); };
 
   $("toggleSaved").onclick = () => {
     const folder = $("savedFolder");

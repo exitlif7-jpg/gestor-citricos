@@ -171,9 +171,38 @@ test("labores culturales: meses válidos y tareas que existen en el formulario d
     assert.ok(html.includes("<option>" + l.tarea + "</option>"), l.id + ": tarea «" + l.tarea + "» no está en el formulario");
   });
   const meses = id => P.LABORES.find(l => l.id === id).meses;
-  assert.deepEqual(meses("poda-formacion"), [0, 1]);       // dic–ene
-  assert.equal(meses("poda-sanitaria").length, 12);         // todo el año
-  assert.deepEqual(meses("deschuponado"), [1, 2, 3, 5, 7, 8, 10]);
+  assert.deepEqual(meses("poda-formacion"), [0, 1, 10, 11]); // dic–ene (PDF) + oct–nov (calendario anterior)
+  assert.equal(meses("poda-sanitaria").length, 12);           // todo el año
+  assert.deepEqual(meses("deschuponado"), [1, 2, 3, 5, 6, 7, 8, 10]);
+});
+
+test("al combinar con el calendario anterior no se perdió ningún mes del PDF", () => {
+  // Meses de labores tal como vienen en el PDF.
+  const pdf = {
+    "poda-formacion": [0, 1], "poda-mantenimiento": [0, 1], deschuponado: [1, 2, 3, 5, 7, 8, 10],
+    chapeo: [2, 3, 4, 5, 6, 7, 8, 9, 10], cajetes: [1, 2, 4, 6, 7, 9], drenajes: [4, 5, 6, 7, 8, 9],
+    acolchado: [5, 6, 10], reposicion: [2, 3], caminos: [4, 5, 9, 10]
+  };
+  Object.entries(pdf).forEach(([id, meses]) => {
+    const l = P.LABORES.find(x => x.id === id);
+    meses.forEach(m => assert.ok(l.meses.includes(m), id + ": falta el mes " + m + " del PDF"));
+    assert.deepEqual([...l.meses].sort((a, b) => a - b), l.meses, id + ": meses fuera de orden");
+  });
+  // Ventanas de control del PDF que deben seguir marcadas.
+  const control = (g, id, mes) => [...P.GRUPOS[g].plagas, ...P.GRUPOS[g].enfermedades].find(p => p.id === id).tramos.some(t => t.tipo === "A" && tramoEnMes(t, mes));
+  [["limon", "psilido", 2], ["limon", "psilido", 7], ["limon", "phytophthora", 6], ["nt", "mosca", 10], ["nt", "mancha", 8]]
+    .forEach(([g, id, mes]) => assert.ok(control(g, id, mes), g + " " + id + " sin control en mes " + mes));
+});
+
+test("cada plaga tiene palabras para encontrarla en la protección de las pasadas", () => {
+  // Cada plaga o enfermedad debe aparecer en al menos una pasada de su grupo (ficha "En el programa").
+  const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const palabras = { psilido: ["psilido"], minador: ["minador"], trips: ["trips"], acaros: ["acaros"], tizon: ["tizon", "antracnosis"], phytophthora: ["phytophthora", "gomosis"], mancha: ["mancha", "rona"], mosca: ["mosca"] };
+  Object.values(P.GRUPOS).forEach(g => {
+    const proteccion = [...g.foliar, ...P.RAIZ].flatMap(p => p.proteccion).map(norm);
+    [...g.plagas, ...g.enfermedades].forEach(p =>
+      assert.ok(proteccion.some(l => palabras[p.id].some(w => l.includes(w))), g.id + ": " + p.id + " no aparece en ninguna pasada"));
+  });
 });
 
 test("las 12 tablas de suelo están completas", () => {

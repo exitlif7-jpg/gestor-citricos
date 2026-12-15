@@ -19,20 +19,13 @@
 <div id="netStatus" class="netstatus noPrint hidden" role="status" aria-live="polite"></div>
 <nav class="nav noPrint"><button class="active" data-tab="home">Resumen</button><button data-tab="programa">Programa anual</button><button data-tab="recipes">Recomendaciones</button><button data-tab="activities">Labores de rancho</button><button data-tab="harvest">Cosecha y calidad</button></nav>
 <section class="view active" id="home">
-<div class="grid kpis">
-<article class="card"><div class="label">Superficie total</div><div class="num">440 ha</div></article>
-<article class="card"><div class="label">Limón</div><div class="num">295 ha</div></article>
-<article class="card"><div class="label">Toronja</div><div class="num">80 ha</div></article>
-<article class="card"><div class="label">Naranja</div><div class="num">65 ha</div></article></div>
-<div class="grid two">
+<div class="grid kpis" id="kpis"></div>
 <article class="card">
-<h2 class="title">Unidades de producción</h2><div id="unitBars" class="bars"></div></article>
-<article class="card">
-<h2 class="title">Perfil de suelo</h2><div id="soilProfile" class="profile"></div></article></div>
-<article class="card">
-<h2 class="title">Este mes en campo</h2><div id="homeMes" class="home-mes"></div></article>
+<h2 class="title">Unidades de producción</h2><div id="ranchos" class="ranchos"></div></article>
 <article class="card">
 <h2 class="title">Actividades pendientes</h2><div id="pendingList"></div></article>
+<article class="card">
+<h2 class="title">Diagnóstico de suelo · 12 tablas</h2><div id="diagnosticoSuelo"></div></article>
 <div class="bottom noPrint"><button class="btn" id="printHome">PDF</button></div>
 </section>
 
@@ -48,19 +41,22 @@
 </div>
 <div id="progContexto" class="prog-contexto"></div>
 </article>
-<article class="card mes-card" id="progMes" aria-live="polite"></article>
 <article class="card">
 <div class="gantt-head"><h2 class="title">Calendario del ciclo Dic 2026 – Nov 2027</h2>
-<div class="gantt-leyenda"><span><i class="g-bar v-m"></i>M · monitoreo</span><span><i class="g-bar v-a"></i>A · ventana de control</span><span><i class="g-bar n-foliar"></i>Foliar</span><span><i class="g-bar n-raiz"></i>Raíz</span><span><i class="g-bar n-suelo"></i>Suelo</span><button class="btn noPrint" id="progExpandir" type="button">Plegar todo</button></div></div>
-<p class="small noPrint">Toca cualquier mes del calendario para ver su detalle arriba.</p>
+<div class="gantt-leyenda"><span><i class="g-bar v-m"></i>M · monitoreo</span><span><i class="g-bar v-a"></i>A · ventana de control</span><span><i class="g-bar n-foliar"></i>Foliar</span><span><i class="g-bar n-raiz"></i>Raíz</span><span><i class="g-bar n-suelo"></i>Suelo</span></div></div>
+<div class="gantt-ayuda noPrint"><p class="small">Toca cualquier barra para abrir su ficha. Toca el nombre de un mes para ver todo lo de ese mes.</p>
+<button class="btn primary" id="progHoy" type="button">Este mes</button><button class="btn" id="progExpandir" type="button">Plegar todo</button></div>
 <div class="tablewrap gantt-wrap"><div id="progGantt" class="gantt"></div></div>
 </article>
-<div class="grid two">
-<article class="card"><h2 class="title">Nutrición al suelo 2027</h2><div id="progGranular"></div></article>
-<article class="card"><h2 class="title">Diagnóstico de suelo · 12 tablas</h2><div id="progSuelo"></div></article>
-</div>
-<article class="card"><h2 class="title">Ingredientes activos de consulta</h2><div id="progIngredientes"></div></article>
 <article class="card"><h2 class="title">Reglas de mezcla y manejo</h2><div id="progReglas"></div></article>
+<dialog id="progFicha" class="ficha" aria-labelledby="fichaTitulo">
+<div class="ficha-in">
+<header class="ficha-head"><div id="fichaHead"></div>
+<div class="ficha-nav"><button type="button" class="btn" data-ficha-nav="-1" aria-label="Mes anterior">‹</button><button type="button" class="btn" data-ficha-nav="1" aria-label="Mes siguiente">›</button><button type="button" class="btn" data-cerrar aria-label="Cerrar ficha">✕</button></div>
+</header>
+<div id="fichaCuerpo" class="ficha-cuerpo"></div>
+</div>
+</dialog>
 <div class="bottom noPrint"><button class="btn" id="printPrograma">PDF</button></div>
 </section>
 
@@ -84,10 +80,7 @@
 </div>
 <h3 class="title" style="font-size:16px;margin-top:16px">Productos y dosis por hectárea</h3><div class="ingredient-head"><span>Producto</span><span>Dosis</span><span>Unidad</span><span></span></div><div id="productRows"></div><button class="btn noPrint" type="button" id="addProduct">Agregar producto</button>
 <label class="field full" style="margin-top:12px">Indicaciones<textarea name="notes"></textarea></label>
-<div class="actions noPrint"><button class="btn primary" type="submit">Guardar recomendación</button><button class="btn orange" type="button" id="addRecipeToBatch">Agregar recomendación al lote</button><button class="btn" type="button" id="clearRecipe">Nueva recomendación</button></div></form></article>
-<article class="card">
-<h2 class="title">Recomendaciones en preparación <span class="small" id="recipeBatchCount">0</span></h2><div id="recipeBatchList" class="cards"></div>
-<div class="actions noPrint"><button class="btn primary" id="saveRecipeBatch" type="button" disabled>Guardar todas</button><button class="btn" id="clearRecipeBatch" type="button">Vaciar lote</button></div></article>
+<div class="actions noPrint"><button class="btn primary" type="submit">Guardar recomendación</button><button class="btn" type="button" id="clearRecipe">Nueva recomendación</button></div></form></article>
 <article class="card">
 <h2 class="title">Hoja de aplicación</h2><div id="applicationSheet" class="sheet"></div></article>
 <div class="folder"><button class="btn noPrint" id="toggleSaved">Abrir recomendaciones guardadas (<span id="savedCount">0</span>)</button>
@@ -118,7 +111,7 @@
 <h2 class="title">Bitácora de labores</h2>
 <div class="controls noPrint">
 <label class="field">Unidad productiva<select id="activityFilter"><option value="">Todas</option></select></label><button class="btn" id="exportActivities">CSV</button></div><div id="activityTable"></div></article>
-<div class="bottom noPrint"><button class="btn" id="backupBtn">Descargar respaldo</button><button class="btn" id="restoreBtn">Importar respaldo</button><button class="btn" id="printActivities">PDF</button></div></section>
+<div class="bottom noPrint"><button class="btn" id="printActivities">PDF</button></div></section>
 
 <section class="view" id="harvest">
 <article class="card">

@@ -69,10 +69,65 @@ function rendimientoPorUnidadAnio(registros) {
   return Object.values(grupos).map(g => ({ ...g, tonsPerHa: g.area ? g.tons / g.area : null }));
 }
 
+// ---------- Programa anual (ciclo que empieza en diciembre) ----------
+
+/**
+ * Posición de una fecha dentro del ciclo Dic–Nov.
+ * "2026-12-15" → { indice: 0, enCiclo: true }; "2027-03-02" → { indice: 3, ... }.
+ * Fuera del ciclo 2026-27 devuelve el mismo mes del calendario con enCiclo = false.
+ */
+function indiceCiclo(fechaISO, inicioCiclo = "2026-12-01") {
+  const [y, m] = String(fechaISO).split("-").map(Number);
+  const [y0, m0] = String(inicioCiclo).split("-").map(Number);
+  const meses = (y - y0) * 12 + (m - m0);
+  return { indice: ((meses % 12) + 12) % 12, enCiclo: meses >= 0 && meses < 12 };
+}
+
+/** Primer día del mes `indice` del ciclo, en formato "AAAA-MM-01". */
+function fechaMesCiclo(indice, inicioCiclo = "2026-12-01") {
+  const [y0, m0] = String(inicioCiclo).split("-").map(Number);
+  const total = (m0 - 1) + indice;
+  return (y0 + Math.floor(total / 12)) + "-" + String((total % 12) + 1).padStart(2, "0") + "-01";
+}
+
+/** ¿El tramo { de, hasta } toca el mes `mes`? (admite medios meses) */
+function tramoEnMes(tramo, mes) {
+  return tramo.de < mes + 1 && tramo.hasta > mes;
+}
+
+/** Convierte meses sueltos [0,1,2,5] en tramos continuos [{de:0,hasta:3},{de:5,hasta:6}]. */
+function mesesATramos(meses) {
+  const orden = [...new Set(meses)].sort((a, b) => a - b);
+  const tramos = [];
+  orden.forEach(m => {
+    const ultimo = tramos[tramos.length - 1];
+    if (ultimo && ultimo.hasta === m) ultimo.hasta = m + 1;
+    else tramos.push({ de: m, hasta: m + 1 });
+  });
+  return tramos;
+}
+
+/**
+ * Cantidades de una aplicación al suelo para una unidad.
+ * granular: { ureaT, potasioT } por año; aplicacion: { urea, potasio } = fracción que lleva.
+ * Devuelve kg y bultos de 50 kg (redondeados hacia arriba: no se compran medios bultos).
+ */
+function repartoAplicacion(granular, aplicacion) {
+  const ureaKg = granular.ureaT * 1000 * aplicacion.urea;
+  const potasioKg = granular.potasioT * 1000 * aplicacion.potasio;
+  return {
+    ureaKg,
+    potasioKg,
+    ureaBultos: Math.ceil(ureaKg / 50 - 1e-9),
+    potasioBultos: Math.ceil(potasioKg / 50 - 1e-9)
+  };
+}
+
 // Permite usar estas funciones desde Node.js para las pruebas automáticas.
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     haPorTanque, tanquesPorHa, tanquesRequeridos, aguaTotal, productoPorTanque,
-    totalRequerido, tieneCalidad, totalToneladas, calidadPonderada, rendimientoPorUnidadAnio
+    totalRequerido, tieneCalidad, totalToneladas, calidadPonderada, rendimientoPorUnidadAnio,
+    indiceCiclo, fechaMesCiclo, tramoEnMes, mesesATramos, repartoAplicacion
   };
 }

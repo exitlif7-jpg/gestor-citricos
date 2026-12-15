@@ -17,7 +17,7 @@
 <main class="wrap">
 <header class="head"><h1>Gestor operativo de cítricos</h1></header>
 <div id="netStatus" class="netstatus noPrint hidden" role="status" aria-live="polite"></div>
-<nav class="nav noPrint"><button class="active" data-tab="home">Resumen y calendario</button><button data-tab="recipes">Recomendaciones</button><button data-tab="activities">Labores de rancho</button><button data-tab="harvest">Cosecha y calidad</button></nav>
+<nav class="nav noPrint"><button class="active" data-tab="home">Resumen</button><button data-tab="programa">Programa anual</button><button data-tab="recipes">Recomendaciones</button><button data-tab="activities">Labores de rancho</button><button data-tab="harvest">Cosecha y calidad</button></nav>
 <section class="view active" id="home">
 <div class="grid kpis">
 <article class="card"><div class="label">Superficie total</div><div class="num">440 ha</div></article>
@@ -30,11 +30,38 @@
 <article class="card">
 <h2 class="title">Perfil de suelo</h2><div id="soilProfile" class="profile"></div></article></div>
 <article class="card">
-<h2 class="title">Calendario anual de cítricos</h2><div class="tablewrap">
-<table class="monthtable"><thead><tr><th>Mes</th><th>Limón · etapa</th><th>Toronja · etapa</th><th>Naranja · etapa</th><th>Plagas y enfermedades</th><th>Labores y manejo</th></tr></thead><tbody id="calendarRows"></tbody></table></div></article>
+<h2 class="title">Este mes en campo</h2><div id="homeMes" class="home-mes"></div></article>
 <article class="card">
 <h2 class="title">Actividades pendientes</h2><div id="pendingList"></div></article>
 <div class="bottom noPrint"><button class="btn" id="printHome">PDF</button></div>
+</section>
+
+<section class="view" id="programa">
+<article class="card prog-toolbar">
+<div class="prog-filtros">
+<div class="seg noPrint" id="progGrupo" role="group" aria-label="Cultivo">
+<button type="button" data-grupo="limon">Limón persa<small>295 ha · N1–N9</small></button>
+<button type="button" data-grupo="nt">Naranja y toronja<small>145 ha · T1–T8</small></button>
+</div>
+<label class="field">Lote<select id="progLote"></select></label>
+<label class="field prog-buscar noPrint">Buscar en el calendario<input id="progBuscar" type="search" placeholder="psílido, boro, cobre, poda…" autocomplete="off"></label>
+</div>
+<div id="progContexto" class="prog-contexto"></div>
+</article>
+<article class="card mes-card" id="progMes" aria-live="polite"></article>
+<article class="card">
+<div class="gantt-head"><h2 class="title">Calendario del ciclo Dic 2026 – Nov 2027</h2>
+<div class="gantt-leyenda"><span><i class="g-bar v-m"></i>M · monitoreo</span><span><i class="g-bar v-a"></i>A · ventana de control</span><span><i class="g-bar n-foliar"></i>Foliar</span><span><i class="g-bar n-raiz"></i>Raíz</span><span><i class="g-bar n-suelo"></i>Suelo</span><button class="btn noPrint" id="progExpandir" type="button">Plegar todo</button></div></div>
+<p class="small noPrint">Toca cualquier mes del calendario para ver su detalle arriba.</p>
+<div class="tablewrap gantt-wrap"><div id="progGantt" class="gantt"></div></div>
+</article>
+<div class="grid two">
+<article class="card"><h2 class="title">Nutrición al suelo 2027</h2><div id="progGranular"></div></article>
+<article class="card"><h2 class="title">Diagnóstico de suelo · 12 tablas</h2><div id="progSuelo"></div></article>
+</div>
+<article class="card"><h2 class="title">Ingredientes activos de consulta</h2><div id="progIngredientes"></div></article>
+<article class="card"><h2 class="title">Reglas de mezcla y manejo</h2><div id="progReglas"></div></article>
+<div class="bottom noPrint"><button class="btn" id="printPrograma">PDF</button></div>
 </section>
 
 <section class="view" id="recipes">
@@ -122,10 +149,12 @@
 
 <!-- El orden importa: primero datos y utilidades, al final app.js, que arranca todo. -->
 <script src="js/datos.js"></script>
+<script src="js/programa-datos.js"></script>
 <script src="js/utilidades.js"></script>
 <script src="js/calculos.js"></script>
 <script src="js/almacenamiento.js"></script>
 <script src="js/resumen.js"></script>
+<script src="js/programa.js"></script>
 <script src="js/recomendaciones.js"></script>
 <script src="js/labores.js"></script>
 <script src="js/cosecha.js"></script>

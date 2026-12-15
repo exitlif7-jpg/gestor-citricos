@@ -4,7 +4,7 @@
 // (v1 → v2 ...). Así los teléfonos detectan la versión nueva y ofrecen "Actualizar".
 // Si agregas un archivo nuevo, agrégalo también a ARCHIVOS (npm test lo verifica).
 
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = "gestor-citricos-" + VERSION;
 
 const ARCHIVOS = [
@@ -13,10 +13,12 @@ const ARCHIVOS = [
   "manifest.json",
   "css/estilos.css",
   "js/datos.js",
+  "js/programa-datos.js",
   "js/utilidades.js",
   "js/calculos.js",
   "js/almacenamiento.js",
   "js/resumen.js",
+  "js/programa.js",
   "js/recomendaciones.js",
   "js/labores.js",
   "js/cosecha.js",

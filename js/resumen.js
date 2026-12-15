@@ -1,5 +1,5 @@
 "use strict";
-// Pestaña "Resumen y calendario".
+// Pestaña "Resumen". El calendario completo está en programa.js.
 
 function renderHome() {
   $("unitBars").innerHTML = units.map(u =>
@@ -12,12 +12,7 @@ function renderHome() {
     '<div class="metric"><span class="small">' + esc(name) + "</span><b>" + esc(value) + "</b></div>"
   ).join("");
 
-  $("calendarRows").innerHTML = months.map((month, i) =>
-    "<tr><td>" + month + "</td>" +
-    ["Limón", "Toronja", "Naranja"].map(c => '<td><span class="tag">' + c + "</span><br>" + esc(stages[c][i]) + "</td>").join("") +
-    "<td>" + esc(risks[i][0]) + "</td><td>" + esc(risks[i][1]) + "</td></tr>"
-  ).join("");
-
+  renderResumenMes();
   renderPending();
 }
 

@@ -8,6 +8,7 @@ function renderAll() {
   renderHome();
   renderActivities();
   renderHarvest();
+  renderPrograma();
 }
 
 function startApp() {
@@ -19,6 +20,7 @@ function startApp() {
 
   all(".nav [data-tab]").forEach(b => b.addEventListener("click", () => navigate(b.dataset.tab)));
   initResumen();
+  initPrograma();
   initRecomendaciones();
   initLabores();
   initCosecha();

@@ -78,6 +78,12 @@ create policy "el equipo edita" on public.registros
   for update to authenticated using (public.es_miembro()) with check (public.es_miembro());
 -- Sin regla de DELETE: desde la app nadie puede borrar filas de la base de datos.
 
+-- Permisos de la API: solo usuarios con sesión, y solo lo que la app usa.
+-- (El proyecto no da acceso automático a tablas nuevas; los visitantes sin sesión no ven nada.)
+revoke all on public.miembros, public.registros from anon, authenticated;
+grant select on public.miembros to authenticated;
+grant select, insert, update on public.registros to authenticated;
+
 -- 3. Agregar personas al equipo -----------------------------------------------------
 -- Cambia el correo y corre solo esta línea (en minúsculas). Repite por cada persona.
 -- insert into public.miembros (correo, nombre) values ('correo@ejemplo.com', 'Nombre');

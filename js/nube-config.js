@@ -7,6 +7,6 @@
 //
 // Si se dejan vacíos, la app funciona como antes: solo en este teléfono, sin cuentas.
 const NUBE = {
-  url: "",
-  clave: ""
+  url: "https://tsxcoxsaympyyiattteo.supabase.co",
+  clave: "sb_publishable_5-MtXlL_tmqsZzB7z2kfXQ_Cr793h_T"
 };

@@ -7,7 +7,17 @@ y registro de cosecha con calibre y calidad.
 ## Cómo abrirla
 
 - **Uso normal:** doble clic en `index.html`. No necesita internet.
-- **Para desarrollar:** `node herramientas/servidor.js` y abre <http://localhost:5173>.
+- **Para desarrollar:** `npm start` y abre <http://localhost:5173>.
+
+## Pruebas automáticas
+
+```
+npm test
+```
+
+Prueban los cálculos de `js/calculos.js` (tanques, dosis, calidad, rendimiento) con el
+probador integrado de Node; no hay que instalar nada. Están en `pruebas/`.
+**Corre `npm test` antes de cada commit**, sobre todo si tocaste un cálculo.
 
 Los datos se guardan en el navegador (localStorage). Usa **Descargar respaldo** en
 "Labores de rancho" para guardar una copia en archivo.
@@ -27,6 +37,8 @@ js/labores.js            Pestaña Labores de rancho
 js/cosecha.js            Pestaña Cosecha y calidad
 js/app.js                Arranque de la app
 herramientas/servidor.js Servidor local para desarrollo
+pruebas/                 Pruebas automáticas de los cálculos
+package.json             Comandos npm start y npm test
 ```
 
 Los scripts se cargan en orden desde `index.html`; `app.js` va al final y arranca todo.
@@ -44,6 +56,6 @@ git log --oneline          # ver el historial
 
 1. ~~Corregir errores~~
 2. ~~Reorganizar en carpetas y usar Git~~
-3. Pruebas automáticas de `js/calculos.js`
+3. ~~Pruebas automáticas de `js/calculos.js`~~
 4. Base de datos en la nube con usuarios
 5. PWA instalable que funcione sin señal en campo

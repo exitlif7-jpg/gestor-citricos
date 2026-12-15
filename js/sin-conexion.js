@@ -14,7 +14,7 @@ function showNetStatus(text = "", kind = "", buttonText = "", onClick = null) {
 
 function updateOnlineStatus() {
   if (navigator.onLine) showNetStatus();
-  else showNetStatus("Sin señal: puedes seguir capturando. Los datos se guardan en este equipo.", "offline");
+  else showNetStatus("Sin señal: puedes seguir capturando. Se guarda en este equipo" + (nubeActiva() ? " y se sube solo al volver la señal." : "."), "offline");
 }
 
 /** Hay una versión nueva instalada y esperando: ofrecer cambiar a ella. */

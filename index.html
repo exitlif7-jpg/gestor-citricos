@@ -16,6 +16,7 @@
 <body>
 <main class="wrap">
 <header class="head"><h1>Gestor operativo de cítricos</h1></header>
+<div id="nubeEstado" class="nube-estado noPrint hidden"></div>
 <div id="netStatus" class="netstatus noPrint hidden" role="status" aria-live="polite"></div>
 <nav class="nav noPrint"><button class="active" data-tab="home">Resumen</button><button data-tab="programa">Programa anual</button><button data-tab="recipes">Recomendaciones</button><button data-tab="activities">Labores de rancho</button><button data-tab="harvest">Cosecha y calidad</button></nav>
 <section class="view active" id="home">
@@ -140,11 +141,26 @@
 <div class="bottom noPrint"><button class="btn" id="exportHarvest">CSV</button><button class="btn" id="printHarvest">PDF</button></div></section>
 </main>
 
+<div id="acceso" class="acceso hidden">
+<form id="accesoForm" class="acceso-card" autocomplete="on">
+<img src="iconos/icono-192.png" alt="" width="64" height="64">
+<h1>Gestor operativo de cítricos</h1>
+<p class="small">Entra con el correo que el administrador dio de alta en el equipo.</p>
+<label class="field">Correo<input name="correo" type="email" autocomplete="username" inputmode="email" required></label>
+<label class="field">Contraseña<input name="clave" type="password" autocomplete="current-password" required></label>
+<p id="accesoError" class="acceso-error" role="alert"></p>
+<button class="btn primary" type="submit">Entrar</button>
+<p class="small">Después de entrar una vez, la app abre aunque no haya señal.</p>
+</form>
+</div>
+
 <!-- El orden importa: primero datos y utilidades, al final app.js, que arranca todo. -->
 <script src="js/datos.js"></script>
 <script src="js/programa-datos.js"></script>
+<script src="js/nube-config.js"></script>
 <script src="js/utilidades.js"></script>
 <script src="js/calculos.js"></script>
+<script src="js/sincronizacion.js"></script>
 <script src="js/almacenamiento.js"></script>
 <script src="js/resumen.js"></script>
 <script src="js/programa.js"></script>
@@ -152,6 +168,7 @@
 <script src="js/labores.js"></script>
 <script src="js/cosecha.js"></script>
 <script src="js/sin-conexion.js"></script>
+<script src="js/nube.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

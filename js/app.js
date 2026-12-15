@@ -31,6 +31,7 @@ function startApp() {
   clearHarvest();
   renderAll();
   initSinConexion();
+  initNube();
 }
 
 startApp();

@@ -1,5 +1,6 @@
 "use strict";
-// Guardado en el navegador (localStorage). La base de datos en la nube llega en el paso 4.
+// Guardado en el teléfono (localStorage). Sigue funcionando sin señal; nube.js sube y
+// baja los cambios a Supabase cuando hay conexión.
 // Las claves no cambian respecto a la versión anterior, para conservar los datos ya capturados.
 
 const STORAGE_KEYS = {
@@ -25,7 +26,14 @@ function loadState() {
   estado.harvests = readList(STORAGE_KEYS.harvests);
 }
 
+/** Guarda lo capturado y avisa a la nube que hay algo que subir. */
 function save() {
+  guardarLocal();
+  if (typeof avisarCambioNube === "function") avisarCambioNube();
+}
+
+/** Solo escribe en el teléfono (lo usa también la nube al bajar cambios). */
+function guardarLocal() {
   try {
     localStorage.setItem(STORAGE_KEYS.recipes, JSON.stringify(estado.recipes));
     localStorage.setItem(STORAGE_KEYS.activities, JSON.stringify(estado.activities));

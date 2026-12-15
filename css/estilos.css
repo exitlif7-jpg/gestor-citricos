@@ -1406,3 +1406,86 @@ button.g-bar.v-m { border:1px dashed var(--mon-line); }
   .tec-grid { grid-template-columns:repeat(3,1fr); }
   .g-bar, .g-month.sel, .chip, td.lvl-rojo, td.lvl-ambar, td.lvl-verde, .code, .tec { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
+
+/* ===================== Cuentas y nube ===================== */
+.nube-estado {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:10px 0 0;
+  padding:7px 10px 7px 12px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#fff;
+  font-size:13px;
+}
+.nube-estado .btn {
+  padding:5px 10px;
+  font-size:12px;
+}
+.nube-estado .btn:disabled { opacity:.45; cursor:default; }
+.nube-punto {
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:#4f9a68;
+  flex:none;
+}
+.nube-texto { font-weight:650; }
+.nube-usuario {
+  margin-left:auto;
+  color:var(--muted);
+  font-size:12px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  max-width:45vw;
+}
+.nube-estado.trabajando .nube-punto { background:#e0b23e; animation:latido 1.2s ease-in-out infinite; }
+.nube-estado.offline .nube-punto { background:#9aa7a0; }
+.nube-estado.offline { background:#f6f8f7; }
+.nube-estado.error { border-color:#e9b9b2; background:#fdf5f4; }
+.nube-estado.error .nube-punto { background:var(--red); }
+.nube-estado.error .nube-texto { color:#8d2a20; }
+@keyframes latido { 50% { opacity:.35; } }
+
+.acceso {
+  position:fixed;
+  inset:0;
+  z-index:50;
+  display:grid;
+  place-items:center;
+  padding:20px;
+  background:linear-gradient(150deg,#215b43,#39795a 60%,#8bab61);
+  overflow:auto;
+}
+.acceso.hidden { display:none; }
+body.con-acceso { overflow:hidden; }
+.acceso-card {
+  width:min(380px,100%);
+  background:#fff;
+  border-radius:16px;
+  padding:26px 22px 20px;
+  box-shadow:0 18px 50px rgba(0,0,0,.25);
+  display:grid;
+  gap:12px;
+  text-align:center;
+}
+.acceso-card img { margin:0 auto; border-radius:14px; }
+.acceso-card h1 {
+  margin:0;
+  font:700 22px Georgia;
+  color:var(--green);
+}
+.acceso-card p { margin:0; }
+.acceso-card .field { text-align:left; }
+.acceso-card input { font-size:16px; }
+.acceso-card .btn { padding:12px; font-size:15px; }
+.acceso-error {
+  min-height:1em;
+  color:#8d2a20;
+  font-size:13px;
+  font-weight:600;
+}
+@media print { .acceso, .nube-estado { display:none!important; } }

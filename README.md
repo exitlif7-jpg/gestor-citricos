@@ -45,8 +45,23 @@ meses de cada pasada, etc.) con el probador integrado de Node; no hay que instal
 Están en `pruebas/`.
 **Corre `npm test` antes de cada commit**, sobre todo si tocaste un cálculo.
 
-Por ahora los datos se guardan en el navegador (localStorage). La base de datos en la nube
-(paso 4 de la hoja de ruta) reemplaza a los respaldos en archivo, que ya se quitaron.
+## Base de datos en la nube (Supabase)
+
+Cada persona del equipo entra con su correo y contraseña y todos ven las mismas
+recomendaciones, labores y cosechas. Sin señal se sigue capturando: los datos se guardan en
+el teléfono y se suben solos cuando vuelve la conexión (barra de estado bajo el título).
+
+- `supabase/esquema.sql`: tablas y reglas de seguridad. Se pega en Supabase → SQL Editor.
+- `js/nube-config.js`: dirección del proyecto y clave **pública**. Vacío = solo en el teléfono.
+- `js/nube.js`: entrada, sesión y sincronización (fetch directo, sin librerías).
+- `js/sincronizacion.js`: qué subir y qué bajar; probado en `pruebas/sincronizacion.test.js`.
+
+**Dar de alta a alguien:** en Supabase → Authentication → Users → *Add user* (correo y
+contraseña, con *Auto Confirm User*), y agregar su correo a la tabla `miembros`
+(última línea de `esquema.sql`). Quien no esté en `miembros` no puede leer ni escribir nada.
+
+Si dos personas cambian el mismo registro sin señal, queda el último que se sube.
+Al tocar **Salir** se quitan los datos del teléfono (siguen en la nube).
 
 ## Modo sin señal (PWA)
 
@@ -75,13 +90,17 @@ js/datos.js              Unidades productivas (ha, edad, marco de plantación), 
 js/programa-datos.js     Programa anual: pasadas, plagas, labores, suelos (fuente: PDF)
 js/utilidades.js         Funciones de apoyo (formato, fechas, CSV, selects)
 js/calculos.js           Cálculos puros (tanques, dosis, rendimiento, meses del ciclo)
-js/almacenamiento.js     Guardado en el navegador
+js/nube-config.js        Dirección y clave pública de Supabase
+js/sincronizacion.js     Qué subir y qué bajar de la nube (funciones puras)
+js/almacenamiento.js     Guardado en el teléfono
 js/resumen.js            Pestaña Resumen (ranchos, pendientes, diagnóstico de suelo)
 js/programa.js           Pestaña Programa anual (calendario y fichas)
 js/recomendaciones.js    Pestaña Recomendaciones y hoja de aplicación
 js/labores.js            Pestaña Labores de rancho
 js/cosecha.js            Pestaña Cosecha y calidad
 js/sin-conexion.js       Service worker, aviso de sin señal y de versión nueva
+js/nube.js               Entrada con correo, sesión y sincronización con Supabase
+supabase/esquema.sql     Tablas y reglas de seguridad de la base de datos
 js/app.js                Arranque de la app
 sw.js                    Service worker: caché para funcionar sin internet
 manifest.json            Datos para instalar la app (nombre, íconos, colores)
